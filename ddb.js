@@ -15,38 +15,35 @@ function postDescriptionToRoll20(name, description) {
   }).catch(() => {});
 }
 
+const ROLL_BTN_SEL = '.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20-custom-roll-button, .ct-beyond20-spell-icon, .ct-beyond20-custom-roll';
+
 function injectButtons() {
-  browser.storage.local.get({ b20iActions: {} }).then((d) => {
-    const actions = d.b20iActions || {};
-    const names = Object.keys(actions);
-    if (!names.length) return;
-    document.querySelectorAll('.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20-custom-roll-button, .ct-beyond20-spell-icon, .ct-beyond20-custom-roll').forEach((btn) => {
-      if (btn.parentNode && btn.parentNode.querySelector('.b20i-desc-btn')) return;
-      let label = norm(btn.textContent);
-      let el = btn;
-      for (let i = 0; i < 6 && el; i++) {
-        el = el.parentElement;
-        if (!el) break;
-        const cand = el.querySelector('strong') || el.querySelector('h4, h5, h6');
-        if (cand && cand.textContent.trim()) {
-          label = norm(cand.textContent);
-          break;
-        }
-      }
-      const name = names.find((n) => label.indexOf(norm(n)) !== -1 || norm(n).indexOf(label) !== -1);
-      if (!name) return;
-      const b = document.createElement('button');
-      b.className = 'b20i-desc-btn';
-      b.textContent = '📄';
-      b.title = 'Post "' + name + '" description to Roll20 chat';
-      b.style.cssText = 'margin-left:4px;cursor:pointer;font-size:12px;';
-      b.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        postDescriptionToRoll20(name, actions[name]);
-      });
-      btn.parentNode.insertBefore(b, btn.nextSibling);
+  const stat = document.querySelector('.mon-stat-block') || document.querySelector('[class*="mon-stat-block"]') || document.body;
+  stat.querySelectorAll('strong').forEach((strong) => {
+    const p = strong.closest('p') || strong.parentElement;
+    if (!p || p.dataset.b20iDone) return;
+    const name = strong.textContent.replace(/[.\s]+$/, '').trim();
+    const desc = p.textContent.trim();
+    if (!name || !desc || name.length > 80) return;
+    let container = strong;
+    for (let i = 0; i < 6 && container; i++) {
+      container = container.parentElement;
+      if (container && container.querySelector(ROLL_BTN_SEL)) break;
+    }
+    const anchor = (container && container.querySelector(ROLL_BTN_SEL)) || strong;
+    if (anchor.parentNode.querySelector('.b20i-desc-btn')) return;
+    p.dataset.b20iDone = '1';
+    const b = document.createElement('button');
+    b.className = 'b20i-desc-btn';
+    b.textContent = '📄';
+    b.title = 'Post "' + name + '" description to Roll20 chat';
+    b.style.cssText = 'margin-left:4px;cursor:pointer;font-size:12px;';
+    b.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      postDescriptionToRoll20(name, desc);
     });
+    anchor.parentNode.insertBefore(b, anchor.nextSibling);
   });
 }
 

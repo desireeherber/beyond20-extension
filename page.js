@@ -103,10 +103,9 @@
         const p = state.pending;
         if (!p) return;
         const speakerEl = document.getElementById('speakingas');
-        const speaker = ((speakerEl && speakerEl.value) || '').toLowerCase();
-        if (speaker !== p.characterName.toLowerCase()) return;
+        const speaker = (speakerEl && speakerEl.value) || '';
         txt.value = txt.value + ' &{template:desc} {{desc=' + escapeMacro(p.description) + '}}';
-        log('appended description to chat message for ' + p.characterName);
+        log('appended description to chat message for ' + p.characterName + ' (speakingas=' + speaker + ')');
         state.pending = null;
       } catch (e) {
         log('chat trap error: ' + e);

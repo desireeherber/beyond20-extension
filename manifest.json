@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Beyond20 Roll20 Interceptor",
   "version": "0.1.0",
-  "description": "Intercepts Beyond20 rolls sent to Roll20. Rolls from NPC sheets are reformatted before reaching chat; PC sheet rolls are forwarded unchanged.",
+  "description": "Intercepts Beyond20 rolls sent to Roll20. Rolls from NPC sheets get the full description posted as an extra chat message; PC sheet rolls are left unchanged.",
   "browser_specific_settings": {
     "gecko": {
       "id": "beyond20-roll20-interceptor@desireeherber",
@@ -14,6 +14,9 @@
     "storage",
     "tabs"
   ],
+  "background": {
+    "scripts": ["background.js"]
+  },
   "content_scripts": [
     {
       "matches": ["https://*.roll20.net/*"],
@@ -22,9 +25,9 @@
       "all_frames": true
     },
     {
-      "matches": ["https://*.dndbeyond.com/monsters/*"],
-      "js": ["scraper.js"],
-      "run_at": "document_idle"
+      "matches": ["https://*.dndbeyond.com/*"],
+      "js": ["ddb.js"],
+      "run_at": "document_start"
     }
   ],
   "options_ui": {

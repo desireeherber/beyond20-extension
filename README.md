@@ -11,10 +11,9 @@ NPC sheets are detected via the message's `attack-source` field (`monster-action
 
 ## How it works
 
-- Beyond20 delivers rolls to its Roll20 content script via `runtime.onMessage` (not `window.postMessage`), then posts to chat through the `#textchat-input` textarea and send button.
-- `content.js` (content script, `document_start` on `*.roll20.net`) also listens to `runtime.onMessage`, so it sees every Beyond20 roll request — including `attack-source`, `character.name`/`character.type`, `to-hit`, `save-dc`, `damages`, and the full `description`. The NPC name list comes from `browser.storage`.
-- It installs a capturing `click` listener on `document`. When the Roll20 chat send button is clicked for an NPC roll that carries an attack roll, save DC, or damage, the original Beyond20 message is left untouched; ~400ms later the add-on posts a second, plain-text chat message containing the full description, driving the same `#textchat-input` textarea and send button. Player-character rolls and rolls whose template already shows the description (traits, spell cards) produce no extra message.
-- NPC rolls are detected via `attack-source` containing `monster`/`npc`, `character.type` being `Monster`/`Vehicle`, or the character name matching the configurable list in the options page.
+- On `dndbeyond.com`, Beyond20 dispatches a `Beyond20_roll` DOM `CustomEvent` carrying the full roll request (the same mechanism owl20 uses on VTT pages). `ddb.js` captures it and sends it to `background.js`, which forwards it to every open Roll20 tab via `tabs.sendMessage`.
+- `content.js` on `*.roll20.net` receives the roll and, if it is an NPC roll (detected via `attack-source` containing `monster`/`npc`, `character.type` being `Monster`/`Vehicle`, or the character name matching the options-page list) that carries an attack roll, save DC, or damage, posts the full `description` as a second, plain-text chat message ~800ms later (after the original message), driving the same `#textchat-input` textarea and send button that Beyond20 uses.
+- Player-character rolls and rolls whose template already shows the description (traits, spell cards) produce no extra message.
 
 ## Install (temporary, for development)
 

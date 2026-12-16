@@ -84,6 +84,14 @@ browser.runtime.onMessage.addListener((msg) => {
 
 log('content script loaded on ' + location.href);
 
+(function badge() {
+  const b = document.createElement('div');
+  b.id = 'b20i-badge';
+  b.textContent = 'B20I active';
+  b.style.cssText = 'position:fixed;bottom:4px;right:4px;z-index:99999;background:#060;color:#fff;font:11px sans-serif;padding:2px 6px;border-radius:3px;';
+  (document.body || document.documentElement).appendChild(b);
+})();
+
 browser.storage.sync.get({ npcNames: [] }).then((cfg) => {
   npcNames = cfg.npcNames || [];
 });

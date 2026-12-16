@@ -35,5 +35,6 @@ browser.runtime.onMessage.addListener((msg) => {
       characterType: (msg.character && msg.character.type) || '',
       description: typeof msg.description === 'string' ? msg.description : ''
     }, '*');
+    return Promise.resolve(true);
   }
 });

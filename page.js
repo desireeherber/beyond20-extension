@@ -85,6 +85,8 @@
       if (npc && data.description) {
         state.pending = { characterName: name, description: stripHtml(data.description) };
         log('pending NPC modification for ' + name);
+      } else if (npc) {
+        log('NPC roll without description field: ' + data.name);
       }
       return;
     }

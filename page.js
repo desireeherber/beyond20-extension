@@ -114,9 +114,15 @@
     return modified;
   }
 
+  log('page script loaded on ' + location.href);
+
   window.addEventListener('message', (event) => {
     if (event.source !== window) return;
     const data = event.data;
+
+    if (data && typeof data === 'object' && (data.type || data.action)) {
+      log('message event:', { type: data.type, action: data.action, keys: Object.keys(data).slice(0, 12) });
+    }
 
     if (data && data[CONFIG_FLAG]) {
       state.npcNames = Array.isArray(data.npcNames) ? data.npcNames : [];

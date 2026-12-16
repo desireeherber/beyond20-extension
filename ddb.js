@@ -22,8 +22,9 @@ const ROLL_BTN_SEL = '.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20
 function injectButtons() {
   const stat = document.querySelector('.mon-stat-block') || document.querySelector('[class*="mon-stat-block"]') || document.body;
   stat.querySelectorAll('strong').forEach((strong) => {
+    if (strong.dataset.b20iDone) return;
     const p = strong.closest('p') || strong.parentElement;
-    if (!p || p.dataset.b20iDone) return;
+    if (!p) return;
     const name = strong.textContent.replace(/[.\s]+$/, '').trim();
     const desc = p.textContent.trim();
     if (!name || !desc || name.length > 80) return;

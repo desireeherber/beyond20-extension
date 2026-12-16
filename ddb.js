@@ -28,10 +28,23 @@ function handleNode(node) {
 
 const observer = new MutationObserver((mutations) => {
   for (const m of mutations) {
-    m.addedNodes.forEach(handleNode);
+    m.addedNodes.forEach((node) => {
+      if (node.nodeType === 1 && node.className && typeof node.className === 'string' &&
+          (node.className.indexOf('beyond20') !== -1 || node.className.indexOf('alertify') !== -1)) {
+        console.log('[B20I] DOM node added: ' + node.className.slice(0, 80));
+      }
+      handleNode(node);
+    });
   }
 });
 observer.observe(document.documentElement, { childList: true, subtree: true });
+
+document.addEventListener('click', (event) => {
+  const t = event.target;
+  if (t && t.className && typeof t.className === 'string' && t.className.indexOf('beyond20-roll') !== -1) {
+    console.log('[B20I] beyond20 roll button clicked: ' + (t.textContent || '').trim().slice(0, 60));
+  }
+}, true);
 
 document.addEventListener('Beyond20_roll', (event) => {
   if (event.detail && event.detail[0]) relay({ raw: true, name: event.detail[0].name, description: event.detail[0].description });

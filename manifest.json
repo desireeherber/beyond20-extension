@@ -5,7 +5,8 @@
   "description": "Intercepts Beyond20 rolls sent to Roll20. Rolls from NPC sheets are reformatted before reaching chat; PC sheet rolls are forwarded unchanged.",
   "permissions": [
     "https://*.roll20.net/*",
-    "storage"
+    "storage",
+    "tabs"
   ],
   "content_scripts": [
     {

@@ -19,3 +19,10 @@ browser.storage.onChanged.addListener((changes, area) => {
     relayConfig({ npcNames: changes.npcNames.newValue || [] });
   }
 });
+
+browser.runtime.onMessage.addListener((msg) => {
+  if (msg && msg.cmd === 'dumpLogs') {
+    window.postMessage({ __b20iDump: true }, '*');
+    return Promise.resolve(true);
+  }
+});

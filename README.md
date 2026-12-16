@@ -20,6 +20,10 @@ NPC sheets are detected when the Beyond20 message marks the character as an NPC/
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
 2. "Load Temporary Add-on" and select `manifest.json`.
 
+## Debug log
+
+The options page has a **Download debug log from active Roll20 tab** button. With a Roll20 campaign tab active, clicking it saves a `b20i-debug-log.txt` file from that tab containing every intercepted/forwarded Beyond20 message with its full payload — useful for reporting what the add-on actually sees.
+
 ## Configure
 
 Open the add-on's options page and list NPC character names, one per line, that should be treated as NPC sheets even if the message does not flag them.

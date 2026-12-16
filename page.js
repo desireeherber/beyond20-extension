@@ -6,6 +6,39 @@
     npcNames: []
   };
 
+  const LOGS = [];
+
+  function safeStringify(value) {
+    try {
+      return JSON.stringify(value);
+    } catch (e) {
+      try {
+        return JSON.stringify(JSON.parse(JSON.stringify(value)));
+      } catch (e2) {
+        return String(value);
+      }
+    }
+  }
+
+  function log(message, data) {
+    const line = '[B20I] ' + message + (data !== undefined ? ' ' + safeStringify(data) : '');
+    LOGS.push(new Date().toISOString() + ' ' + line);
+    console.log(line);
+  }
+
+  function downloadLogs() {
+    const blob = new Blob([LOGS.join('\n') + '\n'], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'b20i-debug-log.txt';
+    (document.body || document.documentElement).appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1000);
+  }
+
   function isBeyond20Roll(data) {
     if (!data || typeof data !== 'object') return false;
     if (data[MODIFIED_FLAG] || data[CONFIG_FLAG]) return false;
@@ -90,16 +123,21 @@
       return;
     }
 
-    if (!isBeyond20Roll(data)) return;
-
-    console.log('[B20I] Beyond20 message seen:', JSON.parse(JSON.stringify(data)));
-
-    if (!isNpcSheet(data)) {
-      console.log('[B20I] PC sheet roll, forwarding unchanged:', characterName(data));
+    if (data && data.__b20iDump) {
+      downloadLogs();
       return;
     }
 
-    console.log('[B20I] NPC sheet roll, intercepting:', characterName(data));
+    if (!isBeyond20Roll(data)) return;
+
+    log('Beyond20 message seen:', data);
+
+    if (!isNpcSheet(data)) {
+      log('PC sheet roll, forwarding unchanged:', characterName(data));
+      return;
+    }
+
+    log('NPC sheet roll, intercepting:', characterName(data));
     event.stopImmediatePropagation();
     event.preventDefault();
     window.postMessage(modifyRoll(data), '*');

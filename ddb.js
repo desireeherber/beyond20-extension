@@ -5,39 +5,30 @@ function relay(data) {
   browser.runtime.sendMessage({ cmd: 'npcDescription', data }).catch(() => {});
 }
 
-function handleNode(node) {
-  if (node.nodeType !== 1 || seenDialogs.has(node)) return;
-  const msg = node.matches && node.matches('.beyond20-message') ? node
-    : node.querySelector ? node.querySelector('.beyond20-message') : null;
-  if (!msg) return;
-  seenDialogs.add(node);
+function scanDialogs() {
+  document.querySelectorAll('.beyond20-message').forEach((msg) => {
+    if (seenDialogs.has(msg)) return;
+    const descEl = msg.querySelector('.beyond20-description');
+    if (!descEl || !descEl.textContent.trim()) return;
+    seenDialogs.add(msg);
 
-  const titleEl = msg.querySelector('.beyond20-header summary a') || msg.querySelector('.beyond20-title');
-  const avatarEl = msg.querySelector('.beyond20-character-avatar');
-  const descEl = msg.querySelector('.beyond20-description');
-  const hasRoll = !!msg.querySelector('.beyond20-roll-result');
+    const titleEl = msg.querySelector('.beyond20-header summary a') || msg.querySelector('.beyond20-title');
+    const avatarEl = msg.querySelector('.beyond20-character-avatar');
+    const hasRoll = !!msg.querySelector('.beyond20-roll-result');
 
-  relay({
-    name: titleEl ? titleEl.textContent.trim() : '',
-    characterName: avatarEl ? (avatarEl.getAttribute('title') || '') : '',
-    isMonster: location.pathname.indexOf('/monsters/') !== -1,
-    description: descEl ? descEl.textContent.trim() : '',
-    hasRoll: hasRoll
+    relay({
+      name: titleEl ? titleEl.textContent.trim() : '',
+      characterName: avatarEl ? (avatarEl.getAttribute('title') || '') : '',
+      isMonster: location.pathname.indexOf('/monsters/') !== -1,
+      description: descEl.textContent.trim(),
+      hasRoll: hasRoll
+    });
   });
 }
 
-const observer = new MutationObserver((mutations) => {
-  for (const m of mutations) {
-    m.addedNodes.forEach((node) => {
-      if (node.nodeType === 1 && node.className && typeof node.className === 'string' &&
-          (node.className.indexOf('beyond20') !== -1 || node.className.indexOf('alertify') !== -1)) {
-        console.log('[B20I] DOM node added: ' + node.className.slice(0, 80));
-      }
-      handleNode(node);
-    });
-  }
-});
+const observer = new MutationObserver(() => scanDialogs());
 observer.observe(document.documentElement, { childList: true, subtree: true });
+setInterval(scanDialogs, 500);
 
 document.addEventListener('click', (event) => {
   const t = event.target;

@@ -39,6 +39,16 @@ function escapeHtml(text) {
   return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+function descToMarkdown(html) {
+  let t = String(html || '');
+  t = t.replace(/<br\s*\/?>/gi, '\n');
+  t = t.replace(/<(i|em)>([\s\S]*?)<\/\1>/gi, '*$2*');
+  t = t.replace(/<(b|strong)>([\s\S]*?)<\/\1>/gi, '**$2**');
+  t = t.replace(/<[^>]*>/g, '');
+  t = t.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  return t.trim();
+}
+
 let npcNames = [];
 let posting = false;
 
@@ -76,7 +86,7 @@ browser.runtime.onMessage.addListener((msg) => {
     log('roll info received:', d);
     if (isNpcData(d) && stripHtml(d.description || '')) {
       const monster = stripHtml(d.characterName || '');
-      let desc = stripHtml(d.description || '');
+      let desc = descToMarkdown(d.description || '');
       const entryName = stripHtml(d.name || '');
       if (entryName && desc.indexOf(entryName) === 0) {
         desc = desc.slice(entryName.length).replace(/^[.\s]+/, '');

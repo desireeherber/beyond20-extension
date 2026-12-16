@@ -26,8 +26,11 @@ function injectButtons() {
     const p = strong.closest('p') || strong.parentElement;
     if (!p) return;
     const name = strong.textContent.replace(/[.\s]+$/, '').trim();
-    const desc = p.textContent.trim();
+    const desc = p.innerHTML.trim();
     if (!name || !desc || name.length > 80) return;
+    if (!/[A-Za-z]/.test(name)) return;
+    if (/^[\d+\-–()d\s]+$/i.test(name)) return;
+    if (name.endsWith(':')) return;
     let container = strong;
     for (let i = 0; i < 6 && container; i++) {
       container = container.parentElement;

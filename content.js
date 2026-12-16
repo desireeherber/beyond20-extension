@@ -76,9 +76,14 @@ browser.runtime.onMessage.addListener((msg) => {
     log('roll info received:', d);
     if (isNpcData(d) && stripHtml(d.description || '')) {
       const monster = stripHtml(d.characterName || '');
+      let desc = stripHtml(d.description || '');
+      const entryName = stripHtml(d.name || '');
+      if (entryName && desc.indexOf(entryName) === 0) {
+        desc = desc.slice(entryName.length).replace(/^[.\s]+/, '');
+      }
       const text = '&{template:traits} {{name=' + escapeRoll20(d.name || '') +
         '}} {{source=' + escapeRoll20(monster) +
-        '}} {{description=' + escapeRoll20(stripHtml(d.description)) + '}}';
+        '}} {{description=' + escapeRoll20(desc) + '}}';
       log('posting NPC description for ' + d.name);
       setTimeout(() => {
         posting = true;

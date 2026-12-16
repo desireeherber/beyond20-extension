@@ -3,11 +3,13 @@ function norm(s) {
 }
 
 function postDescriptionToRoll20(name, description) {
+  const monster = (document.querySelector('h1') || {}).textContent || '';
   console.log('[B20I] desc button clicked for ' + name);
   browser.runtime.sendMessage({
     cmd: 'npcDescription',
     data: {
       name: name,
+      characterName: monster.trim(),
       description: description,
       isMonster: location.pathname.indexOf('/monsters/') !== -1,
       postNow: true
@@ -30,20 +32,19 @@ function injectButtons() {
       container = container.parentElement;
       if (container && container.querySelector(ROLL_BTN_SEL)) break;
     }
-    const anchor = (container && container.querySelector(ROLL_BTN_SEL)) || strong;
-    if (anchor.parentNode.querySelector('.b20i-desc-btn')) return;
+    if (p.querySelector('.b20i-desc-btn')) return;
     p.dataset.b20iDone = '1';
     const b = document.createElement('button');
     b.className = 'b20i-desc-btn';
     b.textContent = '📄';
     b.title = 'Post "' + name + '" description to Roll20 chat';
-    b.style.cssText = 'margin-left:4px;cursor:pointer;font-size:12px;';
+    b.style.cssText = 'margin-right:4px;cursor:pointer;font-size:12px;vertical-align:middle;';
     b.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       postDescriptionToRoll20(name, desc);
     });
-    anchor.parentNode.insertBefore(b, anchor.nextSibling);
+    strong.parentNode.insertBefore(b, strong);
   });
 }
 

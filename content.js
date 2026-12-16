@@ -67,10 +67,12 @@ browser.runtime.onMessage.addListener((msg) => {
     const d = msg.data || {};
     log('roll info received:', d);
     if (isNpcData(d) && stripHtml(d.description || '')) {
+      const monster = stripHtml(d.characterName || '');
+      const text = '**' + (d.name || '') + '**' + (monster ? ' *' + monster + '*' : '') + ' ' + stripHtml(d.description);
       log('posting NPC description for ' + d.name);
       setTimeout(() => {
         posting = true;
-        const ok = postPlainChat(stripHtml(d.description));
+        const ok = postPlainChat(text);
         posting = false;
         log('description post result: ' + ok);
       }, 300);

@@ -7,7 +7,7 @@ A Firefox add-on that intercepts rolls sent by the [Beyond20](https://beyond20.h
 - Rolls originating from an **NPC sheet** are intercepted: the original message is suppressed and a reformatted version is sent to Roll20 chat instead. The reformatted message always includes the full description text of the ability, attack, spell, or item alongside the attack roll, damage roll, or save DC.
 - Rolls from **player character sheets** are forwarded to Roll20 completely unchanged.
 
-NPC sheets are detected when the Beyond20 message marks the character as an NPC/monster, or when the character name matches the configurable NPC name list in the add-on options.
+NPC sheets are detected via the message's `attack-source` field (`monster-action` etc.), when the character is flagged as NPC/monster, or when the character name matches the configurable NPC name list in the add-on options.
 
 ## How it works
 

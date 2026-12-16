@@ -42,15 +42,12 @@
   function isBeyond20Roll(data) {
     if (!data || typeof data !== 'object') return false;
     if (data[MODIFIED_FLAG] || data[CONFIG_FLAG]) return false;
+    if (data.action === 'roll' && ('roll' in data || 'name' in data)) return true;
     const type = typeof data.type === 'string' ? data.type.toLowerCase() : '';
     if (type.indexOf('beyond20') !== -1) return true;
     if (typeof data.source === 'string' && data.source.toLowerCase() === 'beyond20') return true;
     if (data.b20 === true) return true;
-    try {
-      return JSON.stringify(data).toLowerCase().indexOf('beyond20') !== -1;
-    } catch (e) {
-      return false;
-    }
+    return false;
   }
 
   function characterName(data) {
@@ -61,13 +58,15 @@
   }
 
   function isNpcSheet(data) {
+    const src = String(data['attack-source'] || '').toLowerCase();
+    if (src.indexOf('monster') !== -1 || src.indexOf('npc') !== -1) return true;
     const c = data.character;
     if (c && typeof c === 'object') {
       const t = String(c.type || c.sheetType || '').toLowerCase();
       if (t === 'npc' || t === 'monster') return true;
     }
     if (data.npc === true || data.isNpc === true) return true;
-    const name = characterName(data);
+    const name = characterName(data) || (typeof data.name === 'string' ? data.name : '');
     return state.npcNames.some(n => n.trim().toLowerCase() === name.toLowerCase());
   }
 
@@ -99,9 +98,10 @@
 
   function formatRoll(data) {
     const name = characterName(data) || 'Unknown';
+    const ability = typeof data.name === 'string' ? data.name : '';
     const roll = data.roll !== undefined ? data.roll : (data.message || '');
     const description = extractDescription(data);
-    let out = '[INTERCEPTED] ' + name + ' — ' + roll;
+    let out = '[INTERCEPTED] ' + name + (ability ? ' — ' + ability : '') + ' — ' + roll;
     if (description) out += '\n\nDescription: ' + description;
     return out;
   }

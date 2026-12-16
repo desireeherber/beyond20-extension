@@ -3,6 +3,12 @@
   "name": "Beyond20 Roll20 Interceptor",
   "version": "0.1.0",
   "description": "Intercepts Beyond20 rolls sent to Roll20. Rolls from NPC sheets are reformatted before reaching chat; PC sheet rolls are forwarded unchanged.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "beyond20-roll20-interceptor@desireeherber",
+      "strict_min_version": "109.0"
+    }
+  },
   "permissions": [
     "https://*.roll20.net/*",
     "storage",

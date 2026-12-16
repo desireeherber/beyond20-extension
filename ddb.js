@@ -1,30 +1,40 @@
-function relay(request) {
-  if (!request || request.action !== 'roll') return;
-  const msg = {
-    cmd: 'npcDescription',
-    data: {
-      name: request.name,
-      type: request.type,
-      attackSource: request['attack-source'] || '',
-      characterName: (request.character && request.character.name) || '',
-      characterType: (request.character && request.character.type) || '',
-      description: typeof request.description === 'string' ? request.description : '',
-      hasAttackRoll: !!(request.rollAttack && request['to-hit'] !== undefined),
-      hasSaveDc: request['save-dc'] !== undefined,
-      hasDamage: Array.isArray(request.damages) && request.damages.length > 0
-    }
-  };
-  console.log('[B20I] DDB roll event: ' + JSON.stringify(msg.data).slice(0, 300));
-  browser.runtime.sendMessage(msg).catch(() => {});
+const seenDialogs = new Set();
+
+function relay(data) {
+  console.log('[B20I] DDB roll captured: ' + JSON.stringify(data).slice(0, 300));
+  browser.runtime.sendMessage({ cmd: 'npcDescription', data }).catch(() => {});
 }
 
-document.addEventListener('Beyond20_roll', (event) => {
-  if (event.detail && event.detail[0]) relay(event.detail[0]);
-});
+function handleNode(node) {
+  if (node.nodeType !== 1 || seenDialogs.has(node)) return;
+  const msg = node.matches && node.matches('.beyond20-message') ? node
+    : node.querySelector ? node.querySelector('.beyond20-message') : null;
+  if (!msg) return;
+  seenDialogs.add(node);
 
-document.addEventListener('Beyond20_RenderedRoll', (event) => {
-  const rendered = event.detail && event.detail[0];
-  if (rendered && rendered.request) relay(rendered.request);
+  const titleEl = msg.querySelector('.beyond20-header summary a') || msg.querySelector('.beyond20-title');
+  const avatarEl = msg.querySelector('.beyond20-character-avatar');
+  const descEl = msg.querySelector('.beyond20-description');
+  const hasRoll = !!msg.querySelector('.beyond20-roll-result');
+
+  relay({
+    name: titleEl ? titleEl.textContent.trim() : '',
+    characterName: avatarEl ? (avatarEl.getAttribute('title') || '') : '',
+    isMonster: location.pathname.indexOf('/monsters/') !== -1,
+    description: descEl ? descEl.textContent.trim() : '',
+    hasRoll: hasRoll
+  });
+}
+
+const observer = new MutationObserver((mutations) => {
+  for (const m of mutations) {
+    m.addedNodes.forEach(handleNode);
+  }
+});
+observer.observe(document.documentElement, { childList: true, subtree: true });
+
+document.addEventListener('Beyond20_roll', (event) => {
+  if (event.detail && event.detail[0]) relay({ raw: true, name: event.detail[0].name, description: event.detail[0].description });
 });
 
 console.log('[B20I] ddb listener loaded on ' + location.href);

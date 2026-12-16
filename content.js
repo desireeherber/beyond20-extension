@@ -35,6 +35,7 @@ let npcNames = [];
 let posting = false;
 
 function isNpcData(d) {
+  if (d.isMonster) return true;
   const src = String(d.attackSource || '').toLowerCase();
   if (src.indexOf('monster') !== -1 || src.indexOf('npc') !== -1) return true;
   const ctype = String(d.characterType || '').toLowerCase();
@@ -66,7 +67,7 @@ browser.runtime.onMessage.addListener((msg) => {
     const d = msg.data || {};
     log('roll info received:', d);
     const npc = isNpcData(d);
-    const hasRoll = d.hasAttackRoll || d.hasSaveDc || d.hasDamage;
+    const hasRoll = d.hasRoll !== undefined ? d.hasRoll : (d.hasAttackRoll || d.hasSaveDc || d.hasDamage);
     if (npc && hasRoll && stripHtml(d.description || '')) {
       log('scheduling NPC description post for ' + d.name);
       setTimeout(() => {

@@ -36,16 +36,15 @@ function injectButtons() {
     p.dataset.b20iDone = '1';
     const b = document.createElement('button');
     b.className = 'b20i-desc-btn';
-    b.textContent = '📄';
+    b.textContent = name;
     b.title = 'Post "' + name + '" description to Roll20 chat';
-    b.style.cssText = 'display:block;margin:0 0 2px 0;cursor:pointer;font-size:12px;';
+    b.style.cssText = 'display:block;margin:0 0 2px 0;cursor:pointer;font-size:12px;font-weight:bold;background:none;border:none;padding:0;color:#58a6ff;text-decoration:underline;';
     b.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       postDescriptionToRoll20(name, desc);
     });
-    const block = p.closest('div') || p;
-    block.parentNode.insertBefore(b, block);
+    p.parentNode.insertBefore(b, p);
   });
 }
 

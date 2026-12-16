@@ -89,6 +89,7 @@ browser.storage.local.get({ b20iActions: {} }).then((d) => {
 });
 
 const seenChatMessages = new Set();
+const lastPostedAt = {};
 
 function handleChatNode(node) {
   if (node.nodeType !== 1 || seenChatMessages.has(node)) return;
@@ -103,6 +104,11 @@ function handleChatNode(node) {
     const normText = norm(text);
     for (const name of Object.keys(actions)) {
       if (normText.indexOf(norm(name)) !== -1) {
+        if (lastPostedAt[name] && Date.now() - lastPostedAt[name] < 10000) {
+          log('skipping duplicate post for "' + name + '"');
+          return;
+        }
+        lastPostedAt[name] = Date.now();
         log('chat message matches monster action "' + name + '"; posting description');
         setTimeout(() => {
           posting = true;

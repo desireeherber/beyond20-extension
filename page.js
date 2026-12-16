@@ -83,11 +83,12 @@
         character: name,
         npc: npc
       });
-      if (npc && data.description) {
+      const hasRoll = data.hasAttackRoll || data.hasSaveDc || data.hasDamage;
+      if (npc && data.description && hasRoll) {
         state.pending = { characterName: name, description: stripHtml(data.description) };
         log('pending NPC modification for ' + name);
       } else if (npc) {
-        log('NPC roll without description field: ' + data.name);
+        log('NPC message skipped (' + (!data.description ? 'no description field' : 'no attack roll / save DC / damage, description already in template') + '): ' + data.name);
       }
       return;
     }

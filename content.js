@@ -33,7 +33,10 @@ browser.runtime.onMessage.addListener((msg) => {
       attackSource: msg['attack-source'] || '',
       characterName: (msg.character && msg.character.name) || '',
       characterType: (msg.character && msg.character.type) || '',
-      description: typeof msg.description === 'string' ? msg.description : ''
+      description: typeof msg.description === 'string' ? msg.description : '',
+      hasAttackRoll: !!(msg.rollAttack && msg['to-hit'] !== undefined),
+      hasSaveDc: msg['save-dc'] !== undefined,
+      hasDamage: Array.isArray(msg.damages) && msg.damages.length > 0
     }, '*');
     return Promise.resolve(true);
   }

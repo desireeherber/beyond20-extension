@@ -137,6 +137,51 @@ const trapInterval = setInterval(() => {
   if (trapInstalled) clearInterval(trapInterval);
 }, 500);
 
+const processedMessages = new Set();
+
+function handleNewChatMessage(node) {
+  if (processedMessages.has(node)) return;
+  processedMessages.add(node);
+  const text = node.textContent || '';
+  if (!text) return;
+  browser.storage.local.get({ b20iActions: {} }).then((d) => {
+    const actions = d.b20iActions || {};
+    for (const name of Object.keys(actions)) {
+      if (text.indexOf(name) !== -1) {
+        log('chat message matches monster action "' + name + '"; posting description');
+        setTimeout(() => {
+          posting = true;
+          const ok = postPlainChat(actions[name]);
+          posting = false;
+          log('description post result: ' + ok);
+        }, 400);
+        return;
+      }
+    }
+  });
+}
+
+function installChatObserver() {
+  const logEl = document.querySelector('#chatlog') || document.querySelector('.chatlog');
+  if (!logEl) return false;
+  const observer = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      m.addedNodes.forEach((node) => {
+        if (node.nodeType !== 1) return;
+        if (node.matches && node.matches('.message')) handleNewChatMessage(node);
+        if (node.querySelectorAll) node.querySelectorAll('.message').forEach(handleNewChatMessage);
+      });
+    }
+  });
+  observer.observe(logEl, { childList: true, subtree: true });
+  log('chat observer installed');
+  return true;
+}
+
+const observerInterval = setInterval(() => {
+  if (installChatObserver()) clearInterval(observerInterval);
+}, 500);
+
 browser.storage.sync.get({ npcNames: [] }).then((cfg) => {
   npcNames = cfg.npcNames || [];
 });

@@ -20,6 +20,11 @@
       "js": ["content.js"],
       "run_at": "document_start",
       "all_frames": true
+    },
+    {
+      "matches": ["https://*.dndbeyond.com/monsters/*"],
+      "js": ["scraper.js"],
+      "run_at": "document_idle"
     }
   ],
   "options_ui": {

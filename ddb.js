@@ -20,10 +20,20 @@ function injectButtons() {
     const actions = d.b20iActions || {};
     const names = Object.keys(actions);
     if (!names.length) return;
-    document.querySelectorAll('.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20-custom-roll-button').forEach((btn) => {
+    document.querySelectorAll('.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20-custom-roll-button, .ct-beyond20-spell-icon, .ct-beyond20-custom-roll').forEach((btn) => {
       if (btn.parentNode && btn.parentNode.querySelector('.b20i-desc-btn')) return;
-      const text = norm(btn.textContent);
-      const name = names.find((n) => text.indexOf(norm(n)) !== -1);
+      let label = norm(btn.textContent);
+      let el = btn;
+      for (let i = 0; i < 6 && el; i++) {
+        el = el.parentElement;
+        if (!el) break;
+        const cand = el.querySelector('strong') || el.querySelector('h4, h5, h6');
+        if (cand && cand.textContent.trim()) {
+          label = norm(cand.textContent);
+          break;
+        }
+      }
+      const name = names.find((n) => label.indexOf(norm(n)) !== -1 || norm(n).indexOf(label) !== -1);
       if (!name) return;
       const b = document.createElement('button');
       b.className = 'b20i-desc-btn';

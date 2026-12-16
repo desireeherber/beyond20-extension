@@ -65,12 +65,8 @@ browser.runtime.onMessage.addListener((msg) => {
       npc: npc,
       hasRoll: hasRoll
     });
-    if (npc && hasRoll && typeof msg.description === 'string' && stripHtml(msg.description)) {
-      pending = { characterName: name, description: stripHtml(msg.description) };
-      log('pending NPC description for ' + name);
-    } else if (npc) {
-      log('NPC message skipped (' + (!hasRoll ? 'no attack roll / save DC / damage' : 'no description field') + '): ' + msg.name);
-    }
+    pending = { characterName: name, description: 'DUPLICATE: ' + (msg.name || msg.type || 'roll') };
+    log('pending duplicate for ' + (msg.name || msg.type));
   }
 });
 

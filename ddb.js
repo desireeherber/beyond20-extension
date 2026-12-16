@@ -54,8 +54,8 @@ function injectButtons() {
     const wrap = document.createElement('div');
     wrap.className = 'b20i-desc-wrap';
     wrap.appendChild(b);
-    const host = (container && container !== document.body && container.querySelector(ROLL_BTN_SEL)) ? container : strong.parentNode;
-    host.insertBefore(wrap, host.firstChild);
+    const host = anchor.parentNode || strong.parentNode;
+    host.insertBefore(wrap, anchor);
   });
 }
 

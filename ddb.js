@@ -26,7 +26,9 @@ function injectButtons() {
     const p = strong.closest('p') || strong.parentElement;
     if (!p) return;
     const name = strong.textContent.replace(/[.\s]+$/, '').trim();
-    const desc = p.innerHTML.trim();
+    const clone = p.cloneNode(true);
+    clone.querySelectorAll(ROLL_BTN_SEL + ', .b20i-desc-btn').forEach((n) => n.remove());
+    const desc = clone.innerHTML.trim();
     if (!name || !desc || name.length > 80) return;
     if (!/[A-Za-z]/.test(name)) return;
     if (/^[\d+\-–()d\s]+$/i.test(name)) return;
@@ -52,7 +54,8 @@ function injectButtons() {
     const wrap = document.createElement('div');
     wrap.className = 'b20i-desc-wrap';
     wrap.appendChild(b);
-    anchor.parentNode.insertBefore(wrap, anchor);
+    const host = (container && container !== document.body && container.querySelector(ROLL_BTN_SEL)) ? container : strong.parentNode;
+    host.insertBefore(wrap, host.firstChild);
   });
 }
 

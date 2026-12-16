@@ -67,6 +67,15 @@ browser.runtime.onMessage.addListener((msg) => {
     });
     pending = { characterName: name, description: 'DUPLICATE: ' + (msg.name || msg.type || 'roll') };
     log('pending duplicate for ' + (msg.name || msg.type));
+    setTimeout(() => {
+      posting = true;
+      const chat = document.getElementById('textchat-input');
+      log('chat input present: ' + !!chat + ', textarea: ' + !!(chat && chat.querySelector('textarea')) + ', button: ' + !!(chat && chat.querySelector('button')));
+      const ok = postPlainChat(pending ? pending.description : 'DUPLICATE');
+      posting = false;
+      log('direct duplicate post result: ' + ok);
+      pending = null;
+    }, 1500);
   }
 });
 

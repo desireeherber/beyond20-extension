@@ -84,6 +84,42 @@ browser.runtime.onMessage.addListener((msg) => {
 
 log('content script loaded on ' + location.href);
 
+const seenChatMessages = new Set();
+
+function handleChatNode(node) {
+  if (node.nodeType !== 1 || seenChatMessages.has(node)) return;
+  if (!(node.matches && node.matches('.message'))) return;
+  seenChatMessages.add(node);
+  const text = node.textContent || '';
+  if (!text) return;
+  browser.storage.local.get({ b20iActions: {} }).then((d) => {
+    const actions = d.b20iActions || {};
+    for (const name of Object.keys(actions)) {
+      if (text.indexOf(name) !== -1) {
+        log('chat message matches monster action "' + name + '"; posting description');
+        setTimeout(() => {
+          posting = true;
+          const ok = postPlainChat(actions[name]);
+          posting = false;
+          log('description post result: ' + ok);
+        }, 400);
+        return;
+      }
+    }
+  });
+}
+
+const chatObserver = new MutationObserver((mutations) => {
+  for (const m of mutations) {
+    m.addedNodes.forEach((node) => {
+      if (node.nodeType !== 1) return;
+      handleChatNode(node);
+      if (node.querySelectorAll) node.querySelectorAll('.message').forEach(handleChatNode);
+    });
+  }
+});
+chatObserver.observe(document.documentElement, { childList: true, subtree: true });
+
 (function badge() {
   const b = document.createElement('div');
   b.id = 'b20i-badge';

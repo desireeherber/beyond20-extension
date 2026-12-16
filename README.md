@@ -12,8 +12,8 @@ NPC sheets are detected via the message's `attack-source` field (`monster-action
 ## How it works
 
 - Beyond20 delivers rolls to its Roll20 content script via `runtime.onMessage` (not `window.postMessage`), then posts to chat through the `#textchat-input` textarea and send button.
-- `content.js` (content script, `document_start` on `*.roll20.net`) also listens to `runtime.onMessage`, so it sees every Beyond20 roll request — including `attack-source`, `character.name`/`character.type`, and the full `description` — and relays it into the page context via `window.postMessage`. It also injects `page.js` into the page and relays the NPC name list from `browser.storage`.
-- `page.js` runs in the page's own context and installs a capturing `click` listener on `document`. When the Roll20 chat send button is clicked for an NPC roll, the original Beyond20 message is left untouched; shortly after, the add-on posts a second, plain-text chat message containing the full description (driving the same `#textchat-input` textarea and send button). Player-character rolls produce no extra message.
+- `content.js` (content script, `document_start` on `*.roll20.net`) also listens to `runtime.onMessage`, so it sees every Beyond20 roll request — including `attack-source`, `character.name`/`character.type`, `to-hit`, `save-dc`, `damages`, and the full `description`. The NPC name list comes from `browser.storage`.
+- It installs a capturing `click` listener on `document`. When the Roll20 chat send button is clicked for an NPC roll that carries an attack roll, save DC, or damage, the original Beyond20 message is left untouched; ~400ms later the add-on posts a second, plain-text chat message containing the full description, driving the same `#textchat-input` textarea and send button. Player-character rolls and rolls whose template already shows the description (traits, spell cards) produce no extra message.
 - NPC rolls are detected via `attack-source` containing `monster`/`npc`, `character.type` being `Monster`/`Vehicle`, or the character name matching the configurable list in the options page.
 
 ## Install (temporary, for development)

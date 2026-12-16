@@ -1,0 +1,23 @@
+{
+  "manifest_version": 2,
+  "name": "Beyond20 Roll20 Interceptor",
+  "version": "0.1.0",
+  "description": "Intercepts Beyond20 rolls sent to Roll20. Rolls from NPC sheets are reformatted before reaching chat; PC sheet rolls are forwarded unchanged.",
+  "permissions": [
+    "https://*.roll20.net/*",
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://*.roll20.net/*"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": ["page.js"],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
+}

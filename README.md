@@ -1,3 +1,25 @@
-# beyond20-extension
+# Beyond20 Roll20 Interceptor
 
-Initial commit.
+A Firefox add-on that intercepts rolls sent by the [Beyond20](https://beyond20.here-for-more.info/) extension to Roll20 and reformats them before they reach the chat.
+
+## Behavior
+
+- Rolls originating from an **NPC sheet** are intercepted: the original message is suppressed and a reformatted version is sent to Roll20 chat instead.
+- Rolls from **player character sheets** are forwarded to Roll20 completely unchanged.
+
+NPC sheets are detected when the Beyond20 message marks the character as an NPC/monster, or when the character name matches the configurable NPC name list in the add-on options.
+
+## How it works
+
+- `content.js` (content script, `document_start` on `*.roll20.net`) injects `page.js` into the page context and relays the NPC name list from `browser.storage` to the page.
+- `page.js` runs in the page's own context, registers a capturing `message` listener before Beyond20's page script loads, and for NPC-sourced Beyond20 messages calls `stopImmediatePropagation()` so the original never reaches Roll20, then posts the reformatted message with a marker flag to avoid re-intercepting it.
+- The roll formatting lives in `modifyRoll`/`formatRoll` in `page.js`; the message-shape detection lives in `isBeyond20Roll` and `isNpcSheet`, in case Beyond20's payload fields differ from the expected ones.
+
+## Install (temporary, for development)
+
+1. Open `about:debugging#/runtime/this-firefox` in Firefox.
+2. "Load Temporary Add-on" and select `manifest.json`.
+
+## Configure
+
+Open the add-on's options page and list NPC character names, one per line, that should be treated as NPC sheets even if the message does not flag them.

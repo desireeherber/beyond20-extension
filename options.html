@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Beyond20 Roll20 Interceptor Options</title>
+  <style>
+    body { font-family: sans-serif; margin: 1em; max-width: 40em; }
+    textarea { width: 100%; min-height: 10em; }
+    #status { color: #060; margin-top: 0.5em; }
+  </style>
+</head>
+<body>
+  <h1>NPC sheet names</h1>
+  <p>Rolls whose character name matches one of these (case-insensitive, one per line) are intercepted and reformatted. All other rolls are forwarded to Roll20 unchanged.</p>
+  <textarea id="npcNames" placeholder="Goblin&#10;Adult Red Dragon"></textarea>
+  <button id="save">Save</button>
+  <div id="status"></div>
+  <script src="options.js"></script>
+</body>
+</html>

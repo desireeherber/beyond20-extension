@@ -35,6 +35,10 @@ function escapeRoll20(text) {
   return String(text).replace(/[\n\[\]{}()%@&?"']/g, (ch) => '&#' + ch.charCodeAt(0) + ';');
 }
 
+function escapeHtml(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 let npcNames = [];
 let posting = false;
 
@@ -72,9 +76,11 @@ browser.runtime.onMessage.addListener((msg) => {
     log('roll info received:', d);
     if (isNpcData(d) && stripHtml(d.description || '')) {
       const monster = stripHtml(d.characterName || '');
-      const text = '&{template:traits} {{name=' + escapeRoll20(d.name || '') +
-        '}} {{source=' + escapeRoll20(monster) +
-        '}} {{description=' + escapeRoll20(stripHtml(d.description)) + '}}';
+      const descHtml = escapeHtml(stripHtml(d.description)).replace(/\n/g, '<br/>');
+      const text = '<div class="beyond20-message"><div class="beyond20-header"><span class="beyond20-title">' +
+        escapeHtml(d.name || '') + '</span>' +
+        (monster ? ' <i>' + escapeHtml(monster) + '</i>' : '') +
+        '</div><div class="beyond20-description">' + descHtml + '</div></div>';
       log('posting NPC description for ' + d.name);
       setTimeout(() => {
         posting = true;

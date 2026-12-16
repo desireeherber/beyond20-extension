@@ -1,43 +1,131 @@
-function injectPageScript() {
-  const script = document.createElement('script');
-  script.src = browser.runtime.getURL('page.js');
-  script.async = false;
-  (document.documentElement || document.head || document).appendChild(script);
-  script.remove();
+const LOGS = [];
+
+function safeStringify(value) {
+  try {
+    return JSON.stringify(value);
+  } catch (e) {
+    return String(value);
+  }
 }
 
-function relayConfig(cfg) {
-  window.postMessage({ __b20iConfig: true, npcNames: cfg.npcNames || [] }, '*');
+function log(message, data) {
+  const line = '[B20I] ' + message + (data !== undefined ? ' ' + safeStringify(data) : '');
+  LOGS.push(new Date().toISOString() + ' ' + line);
+  console.log(line);
 }
 
-injectPageScript();
+function downloadLogs() {
+  const blob = new Blob([LOGS.join('\n') + '\n'], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'b20i-debug-log.txt';
+  (document.body || document.documentElement).appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 1000);
+}
 
-browser.storage.sync.get({ npcNames: [] }).then(relayConfig);
+function stripHtml(text) {
+  return String(text).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+}
 
-browser.storage.onChanged.addListener((changes, area) => {
-  if (area === 'sync' && changes.npcNames) {
-    relayConfig({ npcNames: changes.npcNames.newValue || [] });
+let npcNames = [];
+let pending = null;
+let posting = false;
+let trapInstalled = false;
+
+function isNpc(msg) {
+  const src = String(msg['attack-source'] || '').toLowerCase();
+  if (src.indexOf('monster') !== -1 || src.indexOf('npc') !== -1) return true;
+  const ctype = String((msg.character && msg.character.type) || '').toLowerCase();
+  if (ctype === 'monster' || ctype === 'vehicle') return true;
+  const name = String((msg.character && msg.character.name) || '').toLowerCase();
+  return npcNames.some((n) => n.trim().toLowerCase() === name);
+}
+
+browser.runtime.onMessage.addListener((msg) => {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.cmd === 'dumpLogs') {
+    downloadLogs();
+    return Promise.resolve(true);
+  }
+  if (msg.action === 'roll') {
+    const name = (msg.character && msg.character.name) || '';
+    const npc = isNpc(msg);
+    const hasRoll = !!(msg.rollAttack && msg['to-hit'] !== undefined) ||
+      msg['save-dc'] !== undefined ||
+      (Array.isArray(msg.damages) && msg.damages.length > 0);
+    log('roll request:', {
+      name: msg.name,
+      type: msg.type,
+      attackSource: msg['attack-source'],
+      character: name,
+      npc: npc,
+      hasRoll: hasRoll
+    });
+    if (npc && hasRoll && typeof msg.description === 'string' && stripHtml(msg.description)) {
+      pending = { characterName: name, description: stripHtml(msg.description) };
+      log('pending NPC description for ' + name);
+    } else if (npc) {
+      log('NPC message skipped (' + (!hasRoll ? 'no attack roll / save DC / damage' : 'no description field') + '): ' + msg.name);
+    }
   }
 });
 
-browser.runtime.onMessage.addListener((msg) => {
-  if (msg && msg.cmd === 'dumpLogs') {
-    window.postMessage({ __b20iDump: true }, '*');
-    return Promise.resolve(true);
-  }
-  if (msg && msg.action === 'roll') {
-    window.postMessage({
-      __b20iRoll: true,
-      name: msg.name,
-      type: msg.type,
-      attackSource: msg['attack-source'] || '',
-      characterName: (msg.character && msg.character.name) || '',
-      characterType: (msg.character && msg.character.type) || '',
-      description: typeof msg.description === 'string' ? msg.description : '',
-      hasAttackRoll: !!(msg.rollAttack && msg['to-hit'] !== undefined),
-      hasSaveDc: msg['save-dc'] !== undefined,
-      hasDamage: Array.isArray(msg.damages) && msg.damages.length > 0
-    }, '*');
-    return Promise.resolve(true);
+function postPlainChat(text) {
+  const chat = document.getElementById('textchat-input');
+  if (!chat) return false;
+  const txt = chat.querySelector('textarea');
+  const btn = chat.querySelector('button');
+  if (!txt || !btn) return false;
+  const old = txt.value;
+  txt.value = text;
+  btn.click();
+  txt.value = old;
+  return true;
+}
+
+function installChatTrap() {
+  if (trapInstalled) return;
+  const chat = document.getElementById('textchat-input');
+  if (!chat || !chat.querySelector('textarea') || !chat.querySelector('button')) return;
+  document.addEventListener('click', (event) => {
+    try {
+      if (posting) return;
+      if (!event.target || !chat.contains(event.target)) return;
+      if (!pending) return;
+      const p = pending;
+      pending = null;
+      log('original NPC message sending for ' + p.characterName + '; scheduling plain-text description message');
+      setTimeout(() => {
+        posting = true;
+        const ok = postPlainChat(p.description);
+        posting = false;
+        log(ok ? 'description message posted for ' + p.characterName : 'failed to post description message (chat input not found)');
+      }, 400);
+    } catch (e) {
+      log('chat trap error: ' + e);
+    }
+  }, true);
+  trapInstalled = true;
+  log('chat trap installed');
+}
+
+log('content script loaded on ' + location.href);
+
+const trapInterval = setInterval(() => {
+  installChatTrap();
+  if (trapInstalled) clearInterval(trapInterval);
+}, 500);
+
+browser.storage.sync.get({ npcNames: [] }).then((cfg) => {
+  npcNames = cfg.npcNames || [];
+});
+
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === 'sync' && changes.npcNames) {
+    npcNames = changes.npcNames.newValue || [];
   }
 });

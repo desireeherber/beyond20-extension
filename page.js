@@ -31,10 +31,35 @@
     return state.npcNames.some(n => n.trim().toLowerCase() === name.toLowerCase());
   }
 
+  function stripHtml(text) {
+    return text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+  }
+
+  function extractDescription(data) {
+    const candidates = [
+      data.description,
+      data.desc,
+      data.snippet,
+      data.preview,
+      data.text,
+      data.ability && data.ability.description,
+      data.spell && data.spell.description,
+      data.item && data.item.description,
+      data.character && data.character.description
+    ];
+    for (const c of candidates) {
+      if (typeof c === 'string' && stripHtml(c)) return stripHtml(c);
+    }
+    return '';
+  }
+
   function formatRoll(data) {
     const name = characterName(data) || 'Unknown';
     const roll = data.roll !== undefined ? data.roll : (data.message || '');
-    return '[INTERCEPTED] ' + name + ' rolled: ' + roll;
+    const description = extractDescription(data);
+    let out = '[INTERCEPTED] ' + name + ' — ' + roll;
+    if (description) out += '\n\nDescription: ' + description;
+    return out;
   }
 
   function modifyRoll(data) {

@@ -1,9 +1,11 @@
 (() => {
-  const MODIFIED_FLAG = '__b20iModified';
   const CONFIG_FLAG = '__b20iConfig';
+  const ROLL_FLAG = '__b20iRoll';
+  const DUMP_FLAG = '__b20iDump';
 
   const state = {
-    npcNames: []
+    npcNames: [],
+    pending: null
   };
 
   const LOGS = [];
@@ -39,113 +41,90 @@
     }, 1000);
   }
 
-  function isBeyond20Roll(data) {
-    if (!data || typeof data !== 'object') return false;
-    if (data[MODIFIED_FLAG] || data[CONFIG_FLAG]) return false;
-    if (data.action === 'roll' && ('roll' in data || 'name' in data)) return true;
-    const type = typeof data.type === 'string' ? data.type.toLowerCase() : '';
-    if (type.indexOf('beyond20') !== -1) return true;
-    if (typeof data.source === 'string' && data.source.toLowerCase() === 'beyond20') return true;
-    if (data.b20 === true) return true;
-    return false;
-  }
-
-  function characterName(data) {
-    const c = data.character;
-    if (c && typeof c === 'object' && typeof c.name === 'string') return c.name;
-    if (typeof data.sender === 'string') return data.sender;
-    return '';
-  }
-
-  function isNpcSheet(data) {
-    const src = String(data['attack-source'] || '').toLowerCase();
-    if (src.indexOf('monster') !== -1 || src.indexOf('npc') !== -1) return true;
-    const c = data.character;
-    if (c && typeof c === 'object') {
-      const t = String(c.type || c.sheetType || '').toLowerCase();
-      if (t === 'npc' || t === 'monster') return true;
-    }
-    if (data.npc === true || data.isNpc === true) return true;
-    const name = characterName(data) || (typeof data.name === 'string' ? data.name : '');
-    return state.npcNames.some(n => n.trim().toLowerCase() === name.toLowerCase());
-  }
-
   function stripHtml(text) {
-    return text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+    return String(text).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
   }
 
-  function extractDescription(data) {
-    const candidates = [
-      data.description,
-      data.desc,
-      data.snippet,
-      data.preview,
-      data.text,
-      data.ability && data.ability.description,
-      data.spell && data.spell.description,
-      data.item && data.item.description,
-      data.character && data.character.description
-    ];
-    for (const c of candidates) {
-      if (typeof c === 'string' && stripHtml(c)) return stripHtml(c);
-      if (c && typeof c === 'object') {
-        const inner = typeof c.text === 'string' ? c.text : (typeof c.value === 'string' ? c.value : '');
-        if (stripHtml(inner)) return stripHtml(inner);
-      }
-    }
-    return '';
+  function escapeMacro(text) {
+    return String(text).replace(/[\n\[\]{}()%@&?"']/g, (ch) => '&#' + ch.charCodeAt(0) + ';');
   }
 
-  function formatRoll(data) {
-    const name = characterName(data) || 'Unknown';
-    const ability = typeof data.name === 'string' ? data.name : '';
-    const roll = data.roll !== undefined ? data.roll : (data.message || '');
-    const description = extractDescription(data);
-    let out = '[INTERCEPTED] ' + name + (ability ? ' — ' + ability : '') + ' — ' + roll;
-    if (description) out += '\n\nDescription: ' + description;
-    return out;
+  function isNpcName(name) {
+    const n = String(name || '').toLowerCase();
+    return state.npcNames.some((entry) => entry.trim().toLowerCase() === n);
   }
-
-  function modifyRoll(data) {
-    const modified = JSON.parse(JSON.stringify(data));
-    modified[MODIFIED_FLAG] = true;
-    if (typeof modified.roll === 'string') modified.roll = formatRoll(modified);
-    if (typeof modified.message === 'string') modified.message = formatRoll(modified);
-    return modified;
-  }
-
-  log('page script loaded on ' + location.href);
 
   window.addEventListener('message', (event) => {
     if (event.source !== window) return;
     const data = event.data;
+    if (!data || typeof data !== 'object') return;
 
-    if (data && typeof data === 'object' && (data.type || data.action)) {
-      log('message event:', { type: data.type, action: data.action, keys: Object.keys(data).slice(0, 12) });
-    }
-
-    if (data && data[CONFIG_FLAG]) {
+    if (data[CONFIG_FLAG]) {
       state.npcNames = Array.isArray(data.npcNames) ? data.npcNames : [];
       return;
     }
 
-    if (data && data.__b20iDump) {
+    if (data[DUMP_FLAG]) {
       downloadLogs();
       return;
     }
 
-    if (!isBeyond20Roll(data)) return;
-
-    log('Beyond20 message seen:', data);
-
-    if (!isNpcSheet(data)) {
-      log('PC sheet roll, forwarding unchanged:', characterName(data));
+    if (data[ROLL_FLAG]) {
+      const name = data.characterName || '';
+      const src = String(data.attackSource || '').toLowerCase();
+      const ctype = String(data.characterType || '').toLowerCase();
+      const npc = src.indexOf('monster') !== -1 || src.indexOf('npc') !== -1 ||
+        ctype === 'monster' || ctype === 'vehicle' || isNpcName(name);
+      log('roll request:', {
+        name: data.name,
+        type: data.type,
+        attackSource: data.attackSource,
+        character: name,
+        npc: npc
+      });
+      if (npc && data.description) {
+        state.pending = { characterName: name, description: stripHtml(data.description) };
+        log('pending NPC modification for ' + name);
+      }
       return;
     }
+  });
 
-    log('NPC sheet roll, intercepting:', characterName(data));
-    event.stopImmediatePropagation();
-    event.preventDefault();
-    window.postMessage(modifyRoll(data), '*');
-  }, true);
+  function installChatTrap() {
+    const chat = document.getElementById('textchat-input');
+    if (!chat) return false;
+    const txt = chat.querySelector('textarea');
+    const btn = chat.querySelector('button');
+    if (!txt || !btn) return false;
+
+    document.addEventListener('click', (event) => {
+      try {
+        if (!event.target || !chat.contains(event.target)) return;
+        const p = state.pending;
+        if (!p) return;
+        const speakerEl = document.getElementById('speakingas');
+        const speaker = ((speakerEl && speakerEl.value) || '').toLowerCase();
+        if (speaker !== p.characterName.toLowerCase()) return;
+        txt.value = txt.value + ' &{template:desc} {{desc=' + escapeMacro(p.description) + '}}';
+        log('appended description to chat message for ' + p.characterName);
+        state.pending = null;
+      } catch (e) {
+        log('chat trap error: ' + e);
+      }
+    }, true);
+
+    log('chat trap installed');
+    return true;
+  }
+
+  function tryInstallChatTrap() {
+    if (installChatTrap()) return;
+    const observer = new MutationObserver(() => {
+      if (installChatTrap()) observer.disconnect();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  log('page script loaded on ' + location.href);
+  tryInstallChatTrap();
 })();

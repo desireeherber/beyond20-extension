@@ -25,4 +25,15 @@ browser.runtime.onMessage.addListener((msg) => {
     window.postMessage({ __b20iDump: true }, '*');
     return Promise.resolve(true);
   }
+  if (msg && msg.action === 'roll') {
+    window.postMessage({
+      __b20iRoll: true,
+      name: msg.name,
+      type: msg.type,
+      attackSource: msg['attack-source'] || '',
+      characterName: (msg.character && msg.character.name) || '',
+      characterType: (msg.character && msg.character.type) || '',
+      description: typeof msg.description === 'string' ? msg.description : ''
+    }, '*');
+  }
 });

@@ -84,6 +84,10 @@ browser.runtime.onMessage.addListener((msg) => {
 
 log('content script loaded on ' + location.href);
 
+browser.storage.local.get({ b20iActions: {} }).then((d) => {
+  log('stored monster actions: ' + Object.keys(d.b20iActions || {}).length, Object.keys(d.b20iActions || {}).slice(0, 5));
+});
+
 const seenChatMessages = new Set();
 
 function handleChatNode(node) {
@@ -91,6 +95,7 @@ function handleChatNode(node) {
   if (!(node.matches && node.matches('.message'))) return;
   seenChatMessages.add(node);
   const text = node.textContent || '';
+  log('chat message seen: ' + text.slice(0, 120));
   if (!text) return;
   browser.storage.local.get({ b20iActions: {} }).then((d) => {
     const actions = d.b20iActions || {};

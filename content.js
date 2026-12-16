@@ -45,38 +45,50 @@ function isNpc(msg) {
   return npcNames.some((n) => n.trim().toLowerCase() === name);
 }
 
+function handleRollRequest(msg) {
+  const name = (msg.character && msg.character.name) || '';
+  const npc = isNpc(msg);
+  const hasRoll = !!(msg.rollAttack && msg['to-hit'] !== undefined) ||
+    msg['save-dc'] !== undefined ||
+    (Array.isArray(msg.damages) && msg.damages.length > 0);
+  log('roll request:', {
+    name: msg.name,
+    type: msg.type,
+    attackSource: msg['attack-source'],
+    character: name,
+    npc: npc,
+    hasRoll: hasRoll
+  });
+  pending = { characterName: name, description: 'DUPLICATE: ' + (msg.name || msg.type || 'roll') };
+  log('pending duplicate for ' + (msg.name || msg.type));
+  setTimeout(() => {
+    posting = true;
+    const chat = document.getElementById('textchat-input');
+    log('chat input present: ' + !!chat + ', textarea: ' + !!(chat && chat.querySelector('textarea')) + ', button: ' + !!(chat && chat.querySelector('button')));
+    const ok = postPlainChat(pending ? pending.description : 'DUPLICATE');
+    posting = false;
+    log('direct duplicate post result: ' + ok);
+    pending = null;
+  }, 1500);
+}
+
 browser.runtime.onMessage.addListener((msg) => {
+  log('runtime message:', safeStringify(msg).slice(0, 200));
   if (!msg || typeof msg !== 'object') return;
   if (msg.cmd === 'dumpLogs') {
     downloadLogs();
     return Promise.resolve(true);
   }
-  if (msg.action === 'roll') {
-    const name = (msg.character && msg.character.name) || '';
-    const npc = isNpc(msg);
-    const hasRoll = !!(msg.rollAttack && msg['to-hit'] !== undefined) ||
-      msg['save-dc'] !== undefined ||
-      (Array.isArray(msg.damages) && msg.damages.length > 0);
-    log('roll request:', {
-      name: msg.name,
-      type: msg.type,
-      attackSource: msg['attack-source'],
-      character: name,
-      npc: npc,
-      hasRoll: hasRoll
-    });
-    pending = { characterName: name, description: 'DUPLICATE: ' + (msg.name || msg.type || 'roll') };
-    log('pending duplicate for ' + (msg.name || msg.type));
-    setTimeout(() => {
-      posting = true;
-      const chat = document.getElementById('textchat-input');
-      log('chat input present: ' + !!chat + ', textarea: ' + !!(chat && chat.querySelector('textarea')) + ', button: ' + !!(chat && chat.querySelector('button')));
-      const ok = postPlainChat(pending ? pending.description : 'DUPLICATE');
-      posting = false;
-      log('direct duplicate post result: ' + ok);
-      pending = null;
-    }, 1500);
-  }
+  if (msg.action === 'roll') handleRollRequest(msg);
+});
+
+['RenderedRoll', 'UpdateHP', 'UpdateCombat', 'UpdateConditions', 'disconnect'].forEach((name) => {
+  document.addEventListener('Beyond20_' + name, (event) => {
+    log('custom event Beyond20_' + name + ':', safeStringify(event.detail).slice(0, 300));
+    if (name === 'RenderedRoll' && event.detail && event.detail[0] && event.detail[0].request) {
+      handleRollRequest(event.detail[0].request);
+    }
+  });
 });
 
 function postPlainChat(text) {

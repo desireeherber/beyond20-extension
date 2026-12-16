@@ -76,11 +76,9 @@ browser.runtime.onMessage.addListener((msg) => {
     log('roll info received:', d);
     if (isNpcData(d) && stripHtml(d.description || '')) {
       const monster = stripHtml(d.characterName || '');
-      const descHtml = escapeHtml(stripHtml(d.description)).replace(/\n/g, '<br/>');
-      const text = '<div class="beyond20-message"><div class="beyond20-header"><span class="beyond20-title">' +
-        escapeHtml(d.name || '') + '</span>' +
-        (monster ? ' <i>' + escapeHtml(monster) + '</i>' : '') +
-        '</div><div class="beyond20-description">' + descHtml + '</div></div>';
+      const text = '&{template:traits} {{name=' + escapeRoll20(d.name || '') +
+        '}} {{source=' + escapeRoll20(monster) +
+        '}} {{description=' + escapeRoll20(stripHtml(d.description)) + '}}';
       log('posting NPC description for ' + d.name);
       setTimeout(() => {
         posting = true;

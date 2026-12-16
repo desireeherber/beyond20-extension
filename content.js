@@ -88,8 +88,11 @@ browser.runtime.onMessage.addListener((msg) => {
       const monster = stripHtml(d.characterName || '');
       let desc = descToMarkdown(d.description || '');
       const entryName = stripHtml(d.name || '');
-      if (entryName && desc.indexOf(entryName) === 0) {
-        desc = desc.slice(entryName.length).replace(/^[.\s]+/, '');
+      for (const prefix of ['**' + entryName + '**', entryName]) {
+        if (entryName && desc.indexOf(prefix) === 0) {
+          desc = desc.slice(prefix.length).replace(/^[.\s]+/, '');
+          break;
+        }
       }
       const text = '&{template:traits} {{name=' + escapeRoll20(d.name || '') +
         '}} {{source=' + escapeRoll20(monster) +

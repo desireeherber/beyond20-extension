@@ -5,7 +5,8 @@
 
   const state = {
     npcNames: [],
-    pending: null
+    pending: null,
+    posting: false
   };
 
   const LOGS = [];
@@ -92,6 +93,19 @@
     }
   });
 
+  function postPlainChat(text) {
+    const chat = document.getElementById('textchat-input');
+    if (!chat) return false;
+    const txt = chat.querySelector('textarea');
+    const btn = chat.querySelector('button');
+    if (!txt || !btn) return false;
+    const old = txt.value;
+    txt.value = text;
+    btn.click();
+    txt.value = old;
+    return true;
+  }
+
   function installChatTrap() {
     const chat = document.getElementById('textchat-input');
     if (!chat) return false;
@@ -101,14 +115,18 @@
 
     document.addEventListener('click', (event) => {
       try {
+        if (state.posting) return;
         if (!event.target || !chat.contains(event.target)) return;
         const p = state.pending;
         if (!p) return;
-        const speakerEl = document.getElementById('speakingas');
-        const speaker = (speakerEl && speakerEl.value) || '';
-        txt.value = txt.value + ' &{template:desc} {{desc=' + escapeMacro(p.description) + '}}';
-        log('appended description to chat message for ' + p.characterName + ' (speakingas=' + speaker + ')');
         state.pending = null;
+        log('original NPC message sending for ' + p.characterName + '; scheduling plain-text description message');
+        setTimeout(() => {
+          state.posting = true;
+          const ok = postPlainChat(p.description);
+          state.posting = false;
+          log(ok ? 'description message posted for ' + p.characterName : 'failed to post description message (chat input not found)');
+        }, 400);
       } catch (e) {
         log('chat trap error: ' + e);
       }

@@ -109,12 +109,6 @@ browser.runtime.onMessage.addListener((msg) => {
 
 log('content script loaded on ' + location.href);
 
-(function blueCardBorder() {
-  const st = document.createElement('style');
-  st.textContent = '.sheet-rolltemplate-traits, .rolltemplate-traits { border: 2px solid #2b6cb0 !important; border-left: 6px solid #2b6cb0 !important; }';
-  (document.head || document.documentElement).appendChild(st);
-})();
-
 browser.storage.local.get({ b20iActions: {} }).then((d) => {
   log('stored monster actions: ' + Object.keys(d.b20iActions || {}).length);
 });

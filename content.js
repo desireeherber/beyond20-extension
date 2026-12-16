@@ -99,8 +99,10 @@ function handleChatNode(node) {
   if (!text) return;
   browser.storage.local.get({ b20iActions: {} }).then((d) => {
     const actions = d.b20iActions || {};
+    const norm = (s) => s.replace(/[–—]/g, '-').replace(/\s+/g, ' ');
+    const normText = norm(text);
     for (const name of Object.keys(actions)) {
-      if (text.indexOf(name) !== -1) {
+      if (normText.indexOf(norm(name)) !== -1) {
         log('chat message matches monster action "' + name + '"; posting description');
         setTimeout(() => {
           posting = true;

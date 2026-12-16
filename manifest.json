@@ -3,6 +3,9 @@
   "name": "Beyond20 Roll20 Interceptor",
   "version": "0.1.0",
   "description": "Intercepts Beyond20 rolls sent to Roll20. Rolls from NPC sheets get the full description posted as an extra chat message; PC sheet rolls are left unchanged.",
+  "data_collection_permissions": {
+    "required": false
+  },
   "browser_specific_settings": {
     "gecko": {
       "id": "beyond20-roll20-interceptor@desireeherber",

@@ -42,8 +42,6 @@ function escapeHtml(text) {
 function descToMarkdown(html) {
   let t = String(html || '');
   t = t.replace(/<br\s*\/?>/gi, '\n');
-  t = t.replace(/<(i|em)>([\s\S]*?)<\/\1>/gi, '*$2*');
-  t = t.replace(/<(b|strong)>([\s\S]*?)<\/\1>/gi, '**$2**');
   t = t.replace(/<[^>]*>/g, '');
   t = t.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
   return t.trim();

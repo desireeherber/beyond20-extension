@@ -33,7 +33,8 @@ function injectButtons() {
       container = container.parentElement;
       if (container && container.querySelector(ROLL_BTN_SEL)) break;
     }
-    if (strong.parentNode.querySelector('.b20i-desc-btn')) return;
+    const anchor = (container && container.querySelector(ROLL_BTN_SEL)) || strong;
+    if (anchor.parentNode.querySelector(':scope > .b20i-desc-btn, :scope > div > .b20i-desc-btn')) return;
     strong.dataset.b20iDone = '1';
     const b = document.createElement('button');
     b.className = 'b20i-desc-btn';
@@ -46,8 +47,9 @@ function injectButtons() {
       postDescriptionToRoll20(name, desc);
     });
     const wrap = document.createElement('div');
+    wrap.className = 'b20i-desc-wrap';
     wrap.appendChild(b);
-    strong.parentNode.insertBefore(wrap, strong);
+    anchor.parentNode.insertBefore(wrap, anchor);
   });
 }
 

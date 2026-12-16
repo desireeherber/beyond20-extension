@@ -46,9 +46,9 @@ function injectButtons() {
     strong.dataset.b20iDone = '1';
     const b = document.createElement('button');
     b.className = 'b20i-desc-btn';
-    b.textContent = name;
+    b.textContent = '';
     b.title = 'Post "' + name + '" description to Roll20 chat';
-    b.style.cssText = 'display:block;margin:0 0 2px 0;cursor:pointer;font-size:12px;font-weight:bold;background:none;color:#58a6ff;text-decoration:underline;border:2px solid #2b6cb0;border-radius:4px;padding:1px 6px;';
+    b.style.cssText = 'display:block;width:14px;height:14px;margin:0 0 2px 0;cursor:pointer;background:none;border:2px solid #2b6cb0;border-radius:3px;padding:0;';
     b.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();

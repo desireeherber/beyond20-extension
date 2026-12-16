@@ -33,12 +33,15 @@ function injectButtons() {
     if (!/[A-Za-z]/.test(name)) return;
     if (/^[\d+\-–()d\s]+$/i.test(name)) return;
     if (name.endsWith(':')) return;
-    let container = strong;
-    for (let i = 0; i < 6 && container; i++) {
-      container = container.parentElement;
-      if (container && container.querySelector(ROLL_BTN_SEL)) break;
+    let btn = p.querySelector(ROLL_BTN_SEL);
+    if (!btn) {
+      let el = strong;
+      for (let i = 0; i < 6 && el && !btn; i++) {
+        el = el.parentElement;
+        if (el) btn = el.querySelector(ROLL_BTN_SEL);
+      }
     }
-    const anchor = (container && container.querySelector(ROLL_BTN_SEL)) || strong;
+    const anchor = btn || strong;
     if (anchor.parentNode.querySelector(':scope > .b20i-desc-btn, :scope > div > .b20i-desc-btn')) return;
     strong.dataset.b20iDone = '1';
     const b = document.createElement('button');

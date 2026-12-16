@@ -86,7 +86,7 @@ browser.runtime.onMessage.addListener((msg) => {
         posting = true;
         const ok = postPlainChat(text);
         posting = false;
-        log('description post result: ' + ok);
+        log('description post result: ' + ok + ' text: ' + text.slice(0, 200));
       }, 300);
     } else {
       log('skipped (not NPC or no description): ' + d.name);

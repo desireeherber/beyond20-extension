@@ -104,18 +104,24 @@ function handleChatNode(node) {
     const normText = norm(text);
     for (const name of Object.keys(actions)) {
       if (normText.indexOf(norm(name)) !== -1) {
-        if (lastPostedAt[name] && Date.now() - lastPostedAt[name] < 10000) {
-          log('skipping duplicate post for "' + name + '"');
-          return;
-        }
-        lastPostedAt[name] = Date.now();
-        log('chat message matches monster action "' + name + '"; posting description');
-        setTimeout(() => {
+        if (node.querySelector('.b20i-desc-link')) return;
+        log('chat message matches monster action "' + name + '"; adding description link');
+        const link = document.createElement('a');
+        link.className = 'b20i-desc-link';
+        link.href = '#';
+        link.textContent = '[show description]';
+        link.style.cssText = 'margin-left:6px;font-size:11px;color:#4a7;cursor:pointer;';
+        link.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (lastPostedAt[name] && Date.now() - lastPostedAt[name] < 3000) return;
+          lastPostedAt[name] = Date.now();
           posting = true;
           const ok = postPlainChat(actions[name]);
           posting = false;
           log('description post result: ' + ok);
-        }, 400);
+        });
+        node.appendChild(link);
         return;
       }
     }

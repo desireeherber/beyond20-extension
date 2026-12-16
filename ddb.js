@@ -1,45 +1,48 @@
-const seenDialogs = new Set();
-
-function relay(data) {
-  console.log('[B20I] DDB roll captured: ' + JSON.stringify(data).slice(0, 300));
-  browser.runtime.sendMessage({ cmd: 'npcDescription', data }).catch(() => {});
+function norm(s) {
+  return String(s || '').replace(/[–—]/g, '-').replace(/\s+/g, ' ').toLowerCase();
 }
 
-function scanDialogs() {
-  document.querySelectorAll('.beyond20-message').forEach((msg) => {
-    if (seenDialogs.has(msg)) return;
-    const descEl = msg.querySelector('.beyond20-description');
-    if (!descEl || !descEl.textContent.trim()) return;
-    seenDialogs.add(msg);
-
-    const titleEl = msg.querySelector('.beyond20-header summary a') || msg.querySelector('.beyond20-title');
-    const avatarEl = msg.querySelector('.beyond20-character-avatar');
-    const hasRoll = !!msg.querySelector('.beyond20-roll-result');
-
-    relay({
-      name: titleEl ? titleEl.textContent.trim() : '',
-      characterName: avatarEl ? (avatarEl.getAttribute('title') || '') : '',
+function postDescriptionToRoll20(name, description) {
+  console.log('[B20I] desc button clicked for ' + name);
+  browser.runtime.sendMessage({
+    cmd: 'npcDescription',
+    data: {
+      name: name,
+      description: description,
       isMonster: location.pathname.indexOf('/monsters/') !== -1,
-      description: descEl.textContent.trim(),
-      hasRoll: hasRoll
+      postNow: true
+    }
+  }).catch(() => {});
+}
+
+function injectButtons() {
+  browser.storage.local.get({ b20iActions: {} }).then((d) => {
+    const actions = d.b20iActions || {};
+    const names = Object.keys(actions);
+    if (!names.length) return;
+    document.querySelectorAll('.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20-custom-roll-button').forEach((btn) => {
+      if (btn.parentNode && btn.parentNode.querySelector('.b20i-desc-btn')) return;
+      const text = norm(btn.textContent);
+      const name = names.find((n) => text.indexOf(norm(n)) !== -1);
+      if (!name) return;
+      const b = document.createElement('button');
+      b.className = 'b20i-desc-btn';
+      b.textContent = '📄';
+      b.title = 'Post "' + name + '" description to Roll20 chat';
+      b.style.cssText = 'margin-left:4px;cursor:pointer;font-size:12px;';
+      b.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        postDescriptionToRoll20(name, actions[name]);
+      });
+      btn.parentNode.insertBefore(b, btn.nextSibling);
     });
   });
 }
 
-const observer = new MutationObserver(() => scanDialogs());
-observer.observe(document.documentElement, { childList: true, subtree: true });
-setInterval(scanDialogs, 500);
-
-document.addEventListener('click', (event) => {
-  const t = event.target;
-  if (t && t.className && typeof t.className === 'string' && t.className.indexOf('beyond20-roll') !== -1) {
-    console.log('[B20I] beyond20 roll button clicked: ' + (t.textContent || '').trim().slice(0, 60));
-  }
-}, true);
-
-document.addEventListener('Beyond20_roll', (event) => {
-  if (event.detail && event.detail[0]) relay({ raw: true, name: event.detail[0].name, description: event.detail[0].description });
-});
+const btnObserver = new MutationObserver(() => injectButtons());
+btnObserver.observe(document.documentElement, { childList: true, subtree: true });
+setInterval(injectButtons, 1000);
 
 console.log('[B20I] ddb listener loaded on ' + location.href);
 

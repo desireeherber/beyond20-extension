@@ -32,7 +32,7 @@ function stripHtml(text) {
 }
 
 function escapeTemplate(text) {
-  return String(text).replace(/[\n{}()%@&?"']/g, (ch) => '&#' + ch.charCodeAt(0) + ';');
+  return String(text).replace(/\n/g, '&#13;').replace(/[{}()%@&?"']/g, (ch) => '&#' + ch.charCodeAt(0) + ';');
 }
 
 function parseAttackBonus(desc) {

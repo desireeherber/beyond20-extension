@@ -155,6 +155,7 @@ browser.runtime.onMessage.addListener((msg) => {
         posting = true;
         const ok = postPlainChat(text);
         posting = false;
+        if (ok && dmgText) hookDamageButton('b20i-dmg-roll', dmgText);
         log('description post result: ' + ok + ' text: ' + text.slice(0, 200));
       }, 300);
     } else {

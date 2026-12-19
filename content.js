@@ -139,14 +139,10 @@ browser.runtime.onMessage.addListener((msg) => {
         desc = desc.replace(new RegExp('^\\**\\s*' + esc + '\\s*\\**\\.?\\s*', 'i'), '');
       }
       const text = buildChatText(entryName, monster, desc);
-      const dmgText = parseDamage(desc).length
-        ? 'Damage: ' + parseDamage(desc).map((d) => '[[' + d.roll + ']] ' + d.type).join(', ')
-        : null;
       log('posting NPC description for ' + d.name);
       setTimeout(() => {
         posting = true;
         const ok = postPlainChat(text);
-        if (ok && dmgText) hookDamageButton(dmgText);
         posting = false;
         log('description post result: ' + ok + ' text: ' + text.slice(0, 200));
       }, 300);

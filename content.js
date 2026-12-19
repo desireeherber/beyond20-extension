@@ -51,26 +51,29 @@ function parseDamage(desc) {
 }
 
 function buildChatText(name, monster, desc) {
-  const lines = [];
   const bonus = parseAttackBonus(desc);
+  const damages = parseDamage(desc);
+  if (!bonus && damages.length === 0) {
+    return '&{template:traits} {{name=' + escapeTemplate(name || '') +
+      '}} {{source=' + escapeTemplate(monster) +
+      '}} {{description=' + escapeTemplate(desc) + '}}';
+  }
+  const dmgRoll = damages.map((d) => d.roll).join('+');
+  const rname = (dmgRoll && name) ? '[' + name + '](!/r ' + dmgRoll + ')' : (name || '');
+  let msg = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) + '}} {{rname=' + rname + '}}';
   if (bonus) {
     const digits = bonus.replace(/^[+-]/, '');
     const sign = bonus.charAt(0) === '-' ? '-' : '+';
-    lines.push('[[1d20' + sign + digits + ']] Attack');
+    msg += ' {{r1=[[1d20' + sign + digits + ']]}} {{attack=1}} {{normal=1}} {{mod=' + escapeTemplate(bonus) + '}}';
   }
-  lines.push(desc);
-  const damages = parseDamage(desc);
   if (damages.length) {
-    lines.push('Damage: ' + damages.map((d) => '[[' + d.roll + ']] ' + d.type).join(', '));
+    msg += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}}';
+    if (damages[1]) {
+      msg += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}}';
+    }
   }
-  const damages2 = parseDamage(desc);
-  const dmgLine = damages2.length ? 'Damage: ' + damages2.map((d) => '[[' + d.roll + ']] ' + d.type).join(', ') : null;
-  const dmgRoll = damages2.map((d) => d.roll).join('+');
-  const nameField = (dmgRoll && name) ? '[' + name + '](!/r ' + dmgRoll + ')' : (name || '');
-  const bodyOut = (dmgLine ? lines.slice(0, -1).concat([dmgLine]) : lines).join('\n');
-  return '&{template:traits} {{name=' + nameField +
-    '}} {{source=' + escapeTemplate(monster) +
-    '}} {{description=' + escapeTemplate(bodyOut) + '}}';
+  msg += ' {{desc=' + escapeTemplate(desc) + '}}';
+  return msg;
 }
 
 function descToMarkdown(html) {

@@ -31,12 +31,35 @@ function stripHtml(text) {
   return String(text).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
 }
 
-function escapeRoll20(text) {
-  return String(text).replace(/[\n\[\]{}()%@&?"']/g, (ch) => '&#' + ch.charCodeAt(0) + ';');
+function parseAttackBonus(desc) {
+  const m = String(desc).match(/(?:Attack Roll|Spell Attack):\*?\s*([+-]?\d+)/i);
+  return m ? m[1] : null;
 }
 
-function escapeHtml(text) {
-  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function parseDamage(desc) {
+  const out = [];
+  const re = /(\d+d\d+(?:\s*[+-]\s*\d+)?)\s+([A-Za-z]+)\s+damage/gi;
+  let m;
+  while ((m = re.exec(String(desc)))) {
+    out.push({ roll: m[1].replace(/\s+/g, ''), type: m[2] });
+  }
+  return out;
+}
+
+function buildChatText(name, monster, desc) {
+  const parts = [];
+  if (name) parts.push('**' + name + '**' + (monster ? ' *' + monster + '*' : ''));
+  const bonus = parseAttackBonus(desc);
+  if (bonus) {
+    const sign = bonus.charAt(0) === '-' ? '' : '+';
+    parts.push('[[1d20' + sign + bonus + ']] Attack');
+  }
+  parts.push(desc);
+  const damages = parseDamage(desc);
+  if (damages.length) {
+    parts.push('Damage: ' + damages.map((d) => '[[' + d.roll + ']] ' + d.type).join(', '));
+  }
+  return parts.join('\n');
 }
 
 function descToMarkdown(html) {
@@ -90,9 +113,7 @@ browser.runtime.onMessage.addListener((msg) => {
         const esc = entryName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         desc = desc.replace(new RegExp('^\\**\\s*' + esc + '\\s*\\**\\.?\\s*', 'i'), '');
       }
-      const text = '&{template:traits} {{name=' + escapeRoll20(d.name || '') +
-        '}} {{source=' + escapeRoll20(monster) +
-        '}} {{description=' + escapeRoll20(desc) + '}}';
+      const text = buildChatText(entryName, monster, desc);
       log('posting NPC description for ' + d.name);
       setTimeout(() => {
         posting = true;

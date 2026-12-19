@@ -81,29 +81,9 @@ function hookDamageButton(text) {
 }
 
 function buildChatText(name, monster, desc) {
-  const bonus = parseAttackBonus(desc);
-  const damages = parseDamage(desc);
-  if (!bonus && damages.length === 0) {
-    return '&{template:traits} {{name=' + escapeTemplate(name || '') +
-      '}} {{source=' + escapeTemplate(monster) +
-      '}} {{description=' + escapeTemplate(desc) + '}}';
-  }
-  const dmgRoll = damages.map((d) => d.roll).join('+');
-  const rname = (dmgRoll && name) ? '[' + name + '](!b20i-dmg-roll)' : (name || '');
-  let msg = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) + '}} {{rname=' + rname + '}}';
-  if (bonus) {
-    const digits = bonus.replace(/^[+-]/, '');
-    const sign = bonus.charAt(0) === '-' ? '-' : '+';
-    msg += ' {{r1=[[1d20' + sign + digits + ']]}} {{attack=1}} {{normal=1}} {{mod=' + escapeTemplate(bonus) + '}}';
-  }
-  if (damages.length) {
-    msg += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}}';
-    if (damages[1]) {
-      msg += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}}';
-    }
-  }
-  msg += ' {{desc=' + escapeTemplate(desc) + '}}';
-  return msg;
+  return '&{template:traits} {{name=' + escapeTemplate(name || '') +
+    '}} {{source=' + escapeTemplate(monster) +
+    '}} {{description=' + escapeTemplate(desc) + '}}';
 }
 
 function descToMarkdown(html) {
@@ -152,6 +132,7 @@ browser.runtime.onMessage.addListener((msg) => {
     if (isNpcData(d) && stripHtml(d.description || '')) {
       const monster = stripHtml(d.characterName || '');
       let desc = descToMarkdown(d.description || '');
+      desc = desc.replace(/#[\s\S]*?#/g, '').replace(/\n{2,}/g, '\n').trim();
       const entryName = stripHtml(d.name || '');
       if (entryName) {
         const esc = entryName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

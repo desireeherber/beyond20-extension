@@ -64,9 +64,14 @@ function buildChatText(name, monster, desc) {
     lines.push('Damage: ' + damages.map((d) => '[[' + d.roll + ']] ' + d.type).join(', '));
   }
   const body = lines.join('\n');
-  return '&{template:traits} {{name=' + escapeTemplate(name || '') +
+  const damages2 = parseDamage(desc);
+  const dmgButtons = damages2.map((d) => '[' + d.roll + ' ' + d.type + '](!/r ' + d.roll + ')').join(', ');
+  const dmgRoll = damages2.map((d) => d.roll).join('+');
+  const nameField = (dmgRoll && name) ? '[' + name + '](!/r ' + dmgRoll + ')' : (name || '');
+  const bodyOut = dmgButtons ? lines.slice(0, -1).concat(['Damage: ' + dmgButtons]).join('\n') : body;
+  return '&{template:traits} {{name=' + nameField +
     '}} {{source=' + escapeTemplate(monster) +
-    '}} {{description=' + escapeTemplate(body) + '}}';
+    '}} {{description=' + escapeTemplate(bodyOut) + '}}';
 }
 
 function descToMarkdown(html) {

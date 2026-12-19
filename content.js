@@ -53,7 +53,7 @@ function parseDamage(desc) {
 function hookDamageButton(text) {
   let tries = 20;
   const iv = setInterval(() => {
-    const cards = document.querySelectorAll('.sheet-rolltemplate-atkdmg, .rolltemplate-atkdmg');
+    const cards = document.querySelectorAll('.message .sheet-rolltemplate-atkdmg, .message [class*="rolltemplate"], .message .rolltemplate');
     const card = cards[cards.length - 1];
     if (card && !card.querySelector('.b20i-dmg-btn')) {
       clearInterval(iv);
@@ -65,13 +65,17 @@ function hookDamageButton(text) {
       btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
+        log('damage button clicked, posting: ' + text);
         posting = true;
-        postPlainChat(text);
+        const ok = postPlainChat(text);
         posting = false;
+        log('damage post result: ' + ok);
       });
       card.appendChild(btn);
+      log('damage button attached to card');
     } else if (--tries <= 0) {
       clearInterval(iv);
+      log('damage button NOT attached, cards found: ' + cards.length);
     }
   }, 300);
 }

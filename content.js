@@ -51,8 +51,9 @@ function buildChatText(name, monster, desc) {
   if (name) parts.push('**' + name + '**' + (monster ? ' *' + monster + '*' : ''));
   const bonus = parseAttackBonus(desc);
   if (bonus) {
-    const sign = bonus.charAt(0) === '-' ? '' : '+';
-    parts.push('[[1d20' + sign + bonus + ']] Attack');
+    const digits = bonus.replace(/^[+-]/, '');
+    const sign = bonus.charAt(0) === '-' ? '-' : '+';
+    parts.push('[[1d20' + sign + digits + ']] Attack');
   }
   parts.push(desc);
   const damages = parseDamage(desc);

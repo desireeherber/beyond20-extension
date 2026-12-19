@@ -50,6 +50,25 @@ function parseDamage(desc) {
   return out;
 }
 
+function hookDamageButton(token, text) {
+  let tries = 20;
+  const iv = setInterval(() => {
+    const a = document.querySelector("a[href='!" + token + "']");
+    if (a) {
+      clearInterval(iv);
+      a.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        posting = true;
+        postPlainChat(text);
+        posting = false;
+      });
+    } else if (--tries <= 0) {
+      clearInterval(iv);
+    }
+  }, 300);
+}
+
 function buildChatText(name, monster, desc) {
   const bonus = parseAttackBonus(desc);
   const damages = parseDamage(desc);
@@ -59,7 +78,7 @@ function buildChatText(name, monster, desc) {
       '}} {{description=' + escapeTemplate(desc) + '}}';
   }
   const dmgRoll = damages.map((d) => d.roll).join('+');
-  const rname = (dmgRoll && name) ? '[' + name + '](!/r ' + dmgRoll + ')' : (name || '');
+  const rname = (dmgRoll && name) ? '[' + name + '](!b20i-dmg-roll)' : (name || '');
   let msg = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) + '}} {{rname=' + rname + '}}';
   if (bonus) {
     const digits = bonus.replace(/^[+-]/, '');
@@ -128,6 +147,9 @@ browser.runtime.onMessage.addListener((msg) => {
         desc = desc.replace(new RegExp('^\\**\\s*' + esc + '\\s*\\**\\.?\\s*', 'i'), '');
       }
       const text = buildChatText(entryName, monster, desc);
+      const dmgText = parseDamage(desc).length
+        ? 'Damage: ' + parseDamage(desc).map((d) => '[[' + d.roll + ']] ' + d.type).join(', ')
+        : null;
       log('posting NPC description for ' + d.name);
       setTimeout(() => {
         posting = true;

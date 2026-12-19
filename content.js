@@ -50,19 +50,26 @@ function parseDamage(desc) {
   return out;
 }
 
-function hookDamageButton(token, text) {
+function hookDamageButton(text) {
   let tries = 20;
   const iv = setInterval(() => {
-    const a = document.querySelector("a[href='!" + token + "']");
-    if (a) {
+    const cards = document.querySelectorAll('.sheet-rolltemplate-atkdmg, .rolltemplate-atkdmg');
+    const card = cards[cards.length - 1];
+    if (card && !card.querySelector('.b20i-dmg-btn')) {
       clearInterval(iv);
-      a.addEventListener('click', (ev) => {
+      const btn = document.createElement('a');
+      btn.className = 'b20i-dmg-btn';
+      btn.textContent = '🎲 Roll Damage';
+      btn.href = '#';
+      btn.style.cssText = 'display:inline-block;margin-top:4px;cursor:pointer;font-weight:bold;color:#2b6cb0;border:1px solid #2b6cb0;border-radius:3px;padding:1px 6px;';
+      btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
         posting = true;
         postPlainChat(text);
         posting = false;
       });
+      card.appendChild(btn);
     } else if (--tries <= 0) {
       clearInterval(iv);
     }
@@ -154,10 +161,7 @@ browser.runtime.onMessage.addListener((msg) => {
       setTimeout(() => {
         posting = true;
         const ok = postPlainChat(text);
-        if (ok && dmgText) {
-          hookDamageButton('b20i-dmg-roll', dmgText);
-          setTimeout(() => { postPlainChat(dmgText); }, 400);
-        }
+        if (ok && dmgText) hookDamageButton(dmgText);
         posting = false;
         log('description post result: ' + ok + ' text: ' + text.slice(0, 200));
       }, 300);

@@ -60,6 +60,7 @@ function openRollDialog(opts) {
       if (saved.saveDc) { opts.saveDc = saved.saveDc; opts.saveAttr = saved.saveAttr || opts.saveAttr; }
       if (saved.damages) opts.damages = saved.damages;
     if (saved.extraMod) opts.extraMod = saved.extraMod;
+    if (saved.crit) opts.crit = saved.crit;
     }
     renderDialog(opts, key);
   });
@@ -80,7 +81,7 @@ function renderDialog(opts, key) {
     for (let i = -5; i <= 30; i++) {
       html += '<option value="' + i + '"' + (String(i) === normBonus ? ' selected' : '') + '>' + (i >= 0 ? '+' : '') + i + '</option>';
     }
-    html += '</select> Zusatz-Mod: <input id="b20i-extramod" value="' + (opts.extraMod || '') + '" placeholder="z.B. 1d4 oder -2" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    html += '</select> Zusatz-Mod: <input id="b20i-extramod" value="' + (opts.extraMod || '') + '" placeholder="z.B. 1d4 oder -2" style="width:80px;background:#000;color:#eee;border:1px solid #666;"> Crit-Schwelle: <input id="b20i-crit" type="number" value="' + (opts.crit || 20) + '" style="width:55px;background:#000;color:#eee;border:1px solid #666;"></div>';
   }
   if (opts.saveDc) {
     html += '<div style="margin-bottom:8px;">Save: ' + opts.saveAttr + ' DC <input id="b20i-dc" type="number" value="' + opts.saveDc + '" style="width:70px;background:#000;color:#eee;border:1px solid #666;"> Zusatz-Mod: <input id="b20i-extramod" value="' + (opts.extraMod || '') + '" placeholder="z.B. 1d4" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
@@ -99,17 +100,18 @@ function renderDialog(opts, key) {
     const bonus = ov.querySelector('#b20i-bonus') ? ov.querySelector('#b20i-bonus').value : null;
     const dc = ov.querySelector('#b20i-dc') ? ov.querySelector('#b20i-dc').value : null;
     const extraMod = (ov.querySelector('#b20i-extramod') || {}).value || '';
+    const crit = (ov.querySelector('#b20i-crit') || {}).value || '20';
     const damages = opts.damages.map((d, i) => ({
       roll: (ov.querySelector('.b20i-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
       type: (ov.querySelector('.b20i-dmg-type[data-i="' + i + '"]') || {}).value || d.type
     }));
-    saveOverrides(key, { bonus: bonus, saveAttr: opts.saveAttr, saveDc: dc, damages: damages, extraMod: extraMod });
+    saveOverrides(key, { bonus: bonus, saveAttr: opts.saveAttr, saveDc: dc, damages: damages, extraMod: extraMod, crit: crit });
     ov.remove();
-    postAttackToRoll20(opts.name, bonus, opts.saveAttr, dc, damages, extraMod);
+    postAttackToRoll20(opts.name, bonus, opts.saveAttr, dc, damages, extraMod, crit);
   });
 }
 
-function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod) {
+function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, crit) {
   const monster = (document.querySelector('h1') || {}).textContent || '';
   browser.runtime.sendMessage({
     cmd: 'npcAttack',
@@ -121,6 +123,7 @@ function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod) {
       saveDc: saveDc || null,
       damages: damages || [],
       extraMod: extraMod || '',
+      crit: crit || '20',
       postNow: true
     }
   }).catch(() => {});

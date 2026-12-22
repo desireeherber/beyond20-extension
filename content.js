@@ -129,9 +129,10 @@ browser.runtime.onMessage.addListener((msg) => {
       const bonus = String(d.bonus || '+0');
       const digits = bonus.replace(/^[+-]/, '');
       const sign = bonus.charAt(0) === '-' ? '-' : '+';
+      const crit = String(d.crit || '20');
       text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
         '}} {{rname=' + escapeTemplate(name) + '}} {{mod=' + escapeTemplate(bonus) +
-        '}} {{r1=[[1d20' + sign + digits + modSuffix + ']]}} {{attack=1}} {{normal=1}}';
+        '}} {{r1=[[1d20cs' + crit + 'cf1' + sign + digits + modSuffix + ']]}} {{attack=1}} {{normal=1}}';
     }
     if (damages.length) {
       const dmgList = damages.map((x, i) => {

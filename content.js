@@ -132,7 +132,7 @@ browser.runtime.onMessage.addListener((msg) => {
       const crit = String(d.crit || '20');
       text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
         '}} {{rname=' + escapeTemplate(name) + '}} {{mod=' + escapeTemplate(bonus) +
-        '}} {{r1=[[1d20cs' + crit + 'cf1' + sign + digits + modSuffix + ' + 1d0cs>' + (Number(crit) - 1) + 'cf>0]]}} {{attack=1}} {{normal=1}}';
+        '}} {{r1=[[1d20cs' + crit + 'cf1' + sign + digits + modSuffix + ']]}} {{attack=1}} {{normal=1}}';
     }
     if (damages.length) {
       const dmgList = damages.map((x, i) => {

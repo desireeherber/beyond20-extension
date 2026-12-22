@@ -157,7 +157,7 @@ browser.runtime.onMessage.addListener((msg) => {
       const dice = adv === 'adv' ? '2d20kh1' : adv === 'dis' ? '2d20kl1' : '1d20';
       text = '&{template:simple} {{charname=' + escapeTemplate(monster) +
         '}} {{rname=' + escapeTemplate(name + advLabel) + '}} {{mod=' + escapeTemplate(bonus) +
-        '}} {{r1=[[ ' + dice + 'cs' + crit + 'cf1' + sign + digits + modSuffix + ' ]]}}';
+        '}} {{r1=[[' + dice + 'cs' + crit + 'cf1' + sign + digits + modSuffix + ']]}}';
       if (damages.length) {
         const dmgList = damages.map((x) => ({ roll: x.roll, type: x.type }));
         let dmgMsg = '&{template:dmg} {{damage=1}} {{desc=' + escapeTemplate(name + advLabel) + '}} {{dmg1flag=1}} {{dmg1=[[' + dmgList[0].roll + ']]}} {{dmg1type=' + dmgList[0].type + '}}';

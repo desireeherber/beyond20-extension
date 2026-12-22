@@ -140,12 +140,7 @@ browser.runtime.onMessage.addListener((msg) => {
     if (isNpcData(d) && stripHtml(d.description || '')) {
       const monster = stripHtml(d.characterName || '');
       let desc = descToMarkdown(d.description || '');
-      const atk = parseAttackInfo(desc);
       desc = desc.replace(/#[\s\S]*?#/g, '').replace(/\n{2,}/g, '\n').trim();
-      if (atk) {
-        const label = (atk.name ? atk.name + ' — ' : '') + atk.range + ' ' + atk.type + ' Attack: ' + atk.bonus;
-        desc = label + '\n' + desc;
-      }
       const entryName = stripHtml(d.name || '');
       if (entryName) {
         const esc = entryName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

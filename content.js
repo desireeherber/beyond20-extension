@@ -53,7 +53,19 @@ function parseDamage(desc) {
 function hookDamageButton(text) {
   let tries = 20;
   const iv = setInterval(() => {
-    const cards = document.querySelectorAll('.message .sheet-rolltemplate-atkdmg, .message [class*="rolltemplate"], .message .rolltemplate');
+    const link = document.querySelector("a[href='!b20i-dmg']");
+    if (link && !link.dataset.b20iHooked) {
+      link.dataset.b20iHooked = '1';
+      link.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        log('attack name clicked, rolling damage: ' + text);
+        posting = true;
+        postPlainChat(text);
+        posting = false;
+      });
+    }
+    const cards = document.querySelectorAll('.message .sheet-rolltemplate-simple, .message [class*="rolltemplate"]');
     const card = cards[cards.length - 1];
     if (card && !card.querySelector('.b20i-dmg-btn')) {
       clearInterval(iv);
@@ -65,17 +77,14 @@ function hookDamageButton(text) {
       btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        log('damage button clicked, posting: ' + text);
         posting = true;
-        const ok = postPlainChat(text);
+        postPlainChat(text);
         posting = false;
-        log('damage post result: ' + ok);
       });
       card.appendChild(btn);
       log('damage button attached to card');
     } else if (--tries <= 0) {
       clearInterval(iv);
-      log('damage button NOT attached, cards found: ' + cards.length);
     }
   }, 300);
 }
@@ -140,20 +149,25 @@ browser.runtime.onMessage.addListener((msg) => {
   }
   if (msg.cmd === 'npcAttack') {
     const d = msg.data || {};
-    const bonus = String(d.bonus || '+0').replace(/^[+-]/, '');
-    const sign = String(d.bonus || '+0').charAt(0) === '-' ? '-' : '+';
+    const bonus = String(d.bonus || '+0');
+    const digits = bonus.replace(/^[+-]/, '');
+    const sign = bonus.charAt(0) === '-' ? '-' : '+';
     const name = stripHtml(d.name || 'Attack');
     const monster = stripHtml(d.characterName || '');
-    let text = '**' + name + '**' + (monster ? ' *(' + monster + ')*' : '') + ' [[1d20' + sign + bonus + ']] Attack';
     const damages = parseDamage(String(d.damageText || ''));
-    if (damages.length) {
-      text += '\nDamage: ' + damages.map((x) => '[[' + x.roll + ']] ' + x.type).join(', ');
-    }
+    const dmgText = damages.length
+      ? 'Damage: ' + damages.map((x) => '[[' + x.roll + ']] ' + x.type).join(', ')
+      : '';
+    const rname = damages.length ? '[' + name + '](!b20i-dmg)' : name;
+    const text = '&{template:simple} {{charname=' + escapeTemplate(monster) +
+      '}} {{rname=' + rname + '}} {{mod=' + bonus + '}} {{r1=[[1d20' + sign + digits + ']]}} {{attack=1}} {{normal=1}}' +
+      (dmgText ? '\n' + dmgText : '');
     log('posting attack roll: ' + text);
     setTimeout(() => {
       posting = true;
       const ok = postPlainChat(text);
       posting = false;
+      if (ok && damages.length) hookDamageButton(dmgText);
       log('attack post result: ' + ok);
     }, 300);
     return Promise.resolve(true);

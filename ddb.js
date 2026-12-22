@@ -34,6 +34,15 @@ function parseDamageParts(text) {
   return out;
 }
 
+function trailingDesc(text) {
+  const re = /(\d+d\d+(?:\s*[+-]\s*\d+)?)\)?\s*([A-Za-z]+)\s+damage/gi;
+  let last = null;
+  let m;
+  while ((m = re.exec(String(text)))) last = m;
+  if (!last) return String(text || '');
+  return String(text).slice(last.index + last[0].length).replace(/^[\s,.;]+/, '').trim();
+}
+
 function storeKey(name) {
   const monster = (document.querySelector('h1') || {}).textContent || '';
   return 'b20i-ovr|' + monster.trim() + '|' + name;
@@ -309,9 +318,44 @@ function injectButtons() {
     const anchor = btn || strong;
     if (anchor.parentNode.querySelector(':scope > .b20i-desc-btn, :scope > div > .b20i-desc-btn')) return;
     strong.dataset.b20iDone = '1';
-    const plain0 = p.textContent || '';
-    const atk0 = plain0.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
-    if (atk0) return;
+    const plain = p.textContent || '';
+    const atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
+    const save = plain.match(/([A-Za-z]+)\s+Saving Throw:\s*DC\s*(\d+)/i);
+    if (atk) {
+      const wrap0 = document.createElement('div');
+      wrap0.className = 'b20i-desc-wrap';
+      const atkBonus = atk[2];
+      const atkHitIdx = plain.search(/Hit:/i);
+      const atkDmgText = (atkHitIdx >= 0 ? plain.slice(atkHitIdx) : plain);
+      const rb0 = document.createElement('button');
+      rb0.className = 'b20i-atk-btn';
+      rb0.textContent = '';
+      rb0.title = 'Attack roll: ' + name + ' ' + atkBonus;
+      rb0.style.cssText = 'display:block;width:14px;height:14px;margin:0 0 2px 0;cursor:pointer;background:none;border:2px solid #c0392b;border-radius:3px;padding:0;';
+      rb0.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const damages = parseDamageParts(atkDmgText);
+        if (!popupsEnabled) {
+          loadOverrides(storeKey(name)).then((saved) => {
+            postAttackToRoll20(name, atkBonus, null, null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), trailingDesc(plain));
+          });
+          return;
+        }
+        openRollDialog({
+          title: name,
+          name: name,
+          bonus: atkBonus,
+          saveAttr: null,
+          saveDc: null,
+          damages: damages,
+          desc: trailingDesc(plain)
+        });
+      });
+      wrap0.appendChild(rb0);
+      anchor.parentNode.insertBefore(wrap0, anchor);
+      return;
+    }
     const b = document.createElement('button');
     b.className = 'b20i-desc-btn';
     b.textContent = '';
@@ -329,13 +373,10 @@ function injectButtons() {
     const wrap = document.createElement('div');
     wrap.className = 'b20i-desc-wrap';
     wrap.appendChild(b);
-    const plain = p.textContent || '';
-    const atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
-    const save = plain.match(/([A-Za-z]+)\s+Saving Throw:\s*DC\s*(\d+)/i);
-    if (atk || save) {
-      const bonus = atk ? atk[2] : null;
+    if (save) {
       const hitIdx = plain.search(/Hit:/i);
-      const dmgText = (hitIdx >= 0 ? plain.slice(hitIdx) : plain);      const rb = document.createElement('button');
+      const dmgText = (hitIdx >= 0 ? plain.slice(hitIdx) : plain);
+      const rb = document.createElement('button');
       rb.className = 'b20i-atk-btn';
       rb.textContent = '';
       rb.title = atk ? 'Attack roll: ' + name + ' ' + bonus : 'Saving throw: ' + (save ? save[1] + ' DC ' + save[2] : '');
@@ -347,7 +388,7 @@ function injectButtons() {
         if (!popupsEnabled) {
           const damages = parseDamageParts(dmgText);
           loadOverrides(storeKey(name)).then((saved) => {
-            postAttackToRoll20(name, atk ? atk[2] : null, save ? save[1] : null, save ? save[2] : null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), plain);
+            postAttackToRoll20(name, atk ? atk[2] : null, save ? save[1] : null, save ? save[2] : null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), trailingDesc(plain));
           });
           return;
         }
@@ -358,27 +399,10 @@ function injectButtons() {
           saveAttr: save ? save[1] : null,
           saveDc: save ? save[2] : null,
           damages: damages,
-          desc: plain
+          desc: trailingDesc(plain)
         });
       });
       wrap.appendChild(rb);
-      const cb = document.createElement('button');
-      cb.className = 'b20i-crit-btn';
-      cb.textContent = '';
-      cb.title = 'Crit damage: ' + name;
-      cb.style.cssText = 'display:inline-block;width:14px;height:14px;margin:0 0 2px 4px;cursor:pointer;background:none;border:2px solid #e67e22;border-radius:3px;padding:0;vertical-align:middle;';
-      cb.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        const critDamages = parseDamageParts(hitIdx >= 0 ? plain.slice(hitIdx) : plain)
-          .map((d) => ({ roll: d.roll.replace(/[+-]\d+$/, ''), type: d.type }));
-        const monster = (document.querySelector('h1') || {}).textContent || '';
-        browser.runtime.sendMessage({
-          cmd: 'npcCrit',
-          data: { name: name, characterName: monster.trim(), damages: critDamages, whisper: popupsEnabled ? undefined : undefined, postNow: true }
-        }).catch(() => {});
-      });
-      wrap.appendChild(cb);
     }
     const host = anchor.parentNode || strong.parentNode;
     host.insertBefore(wrap, anchor);

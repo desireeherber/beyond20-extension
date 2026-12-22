@@ -121,13 +121,28 @@ function renderDialog(opts, key) {
     const adv = (ov.querySelector('#b20i-adv') || {}).value || 'normal';
     const whisper = !!(ov.querySelector('#b20i-whisper') || {}).checked;
     const plainDesc = opts.desc || '';
+    let patchedDesc = plainDesc;
+    if (dc && /DC\s*\d+/i.test(patchedDesc)) {
+      patchedDesc = patchedDesc.replace(/DC\s*\d+/i, 'DC ' + dc);
+    }
+    if (bonus !== null && bonus !== undefined && /(Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?)\*?\s*[+-]?\d+/i.test(patchedDesc)) {
+      const norm = String(bonus).replace(/^\+/, '');
+      patchedDesc = patchedDesc.replace(/(Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?)\*?\s*[+-]?\d+/i, '$1' + (Number(norm) >= 0 ? '+' : '') + norm);
+    }
     const damages = opts.damages.map((d, i) => ({
       roll: (ov.querySelector('.b20i-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
       type: (ov.querySelector('.b20i-dmg-type[data-i="' + i + '"]') || {}).value || d.type
     }));
+    damages.forEach((d, i) => {
+      const oldRoll = opts.damages[i] ? opts.damages[i].roll : null;
+      if (oldRoll && d.roll !== oldRoll) {
+        patchedDesc = patchedDesc.split(oldRoll.replace(/\s+/g, '')).join(d.roll);
+        patchedDesc = patchedDesc.split(oldRoll).join(d.roll);
+      }
+    });
     saveOverrides(key, { bonus: bonus, saveAttr: opts.saveAttr, saveDc: dc, damages: damages, extraMod: extraMod, crit: crit, adv: adv, whisper: whisper });
     ov.remove();
-    postAttackToRoll20(opts.name, bonus, opts.saveAttr, dc, damages, extraMod, crit, adv, whisper, plainDesc);
+    postAttackToRoll20(opts.name, bonus, opts.saveAttr, dc, damages, extraMod, crit, adv, whisper, patchedDesc);
   });
 }
 

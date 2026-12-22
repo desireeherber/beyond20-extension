@@ -388,7 +388,7 @@ function injectButtons() {
         if (!popupsEnabled) {
           const damages = parseDamageParts(dmgText);
           loadOverrides(storeKey(name)).then((saved) => {
-            postAttackToRoll20(name, atk ? atk[2] : null, save ? save[1] : null, save ? save[2] : null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), trailingDesc(plain));
+            postAttackToRoll20(name, atk ? atk[2] : null, save ? save[1] : null, save ? save[2] : null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), plain);
           });
           return;
         }
@@ -399,7 +399,7 @@ function injectButtons() {
           saveAttr: save ? save[1] : null,
           saveDc: save ? save[2] : null,
           damages: damages,
-          desc: trailingDesc(plain)
+          desc: plain
         });
       });
       wrap.appendChild(rb);

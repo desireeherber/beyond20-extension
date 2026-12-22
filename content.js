@@ -167,7 +167,7 @@ browser.runtime.onMessage.addListener((msg) => {
       const adv = String(d.adv || 'normal');
       const advLabel = adv === 'adv' ? ' (advantage)' : adv === 'dis' ? ' (disadvantage)' : '';
       const dice = adv === 'adv' ? '2d20kh1' : adv === 'dis' ? '2d20kl1' : '1d20';
-      const atkRoll = '[[' + dice + 'cs' + crit + 'cf1' + sign + digits + modSuffix + ']]';
+      const atkRoll = '[[' + dice + 'cs>' + crit + 'cf01' + sign + digits + modSuffix + ']]';
       text = '&{template:5eAttack} {{name=' + escapeTemplate(name + advLabel) + '}} {{attack=' + atkRoll + '}}';
       if (damages.length) {
         text += ' {{damage=[[' + damages[0].roll + ']]}} {{dmgcrit=[[' + damages[0].roll.replace(/[+-]\d+$/, '') + ']]}}';

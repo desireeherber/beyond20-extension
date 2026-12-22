@@ -264,7 +264,10 @@ function injectButtons() {
         ev.stopPropagation();
         const damages = parseDamageParts(hitIdx >= 0 ? plain.slice(hitIdx) : plain);
         if (!popupsEnabled) {
-          postAttackToRoll20(name, atk ? atk[2] : null, save ? save[1] : null, save ? save[2] : null, damages);
+          const damages = parseDamageParts(hitIdx >= 0 ? plain.slice(hitIdx) : plain);
+          loadOverrides(storeKey(name)).then((saved) => {
+            postAttackToRoll20(name, atk ? atk[2] : null, save ? save[1] : null, save ? save[2] : null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20');
+          });
           return;
         }
         openRollDialog({

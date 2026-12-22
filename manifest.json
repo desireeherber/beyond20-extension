@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Beyond to Roll20 Monster Roller",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Intercepts Beyond20 rolls sent to Roll20. Rolls from NPC sheets get the full description posted as an extra chat message; PC sheet rolls are left unchanged.",
   "browser_specific_settings": {
     "gecko": {

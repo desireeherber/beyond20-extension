@@ -109,63 +109,54 @@ browser.runtime.onMessage.addListener((msg) => {
     return Promise.resolve(true);
   }
   if (msg.cmd === 'npcAttack') {
-    try {
-      const d = msg.data || {};
-      const bonus = String(d.bonus || '+0');
-      const digits = bonus.replace(/^[+-]/, '');
-      const sign = bonus.charAt(0) === '-' ? '-' : '+';
-      const name = stripHtml(d.name || 'Attack');
-      const monster = stripHtml(d.characterName || '');
-      const damages = parseDamage(String(d.damageText || ''));
-      let text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
-        '}} {{rname=' + escapeTemplate(name) + '}} {{mod=' + escapeTemplate(bonus) +
-        '}} {{r1=[[1d20' + sign + digits + ']]}} {{attack=1}} {{normal=1}}';
-      if (damages.length) {
-        text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}}';
-        if (damages[1]) {
-          text += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}}';
-        }
+    const d = msg.data || {};
+    const bonus = String(d.bonus || '+0');
+    const digits = bonus.replace(/^[+-]/, '');
+    const sign = bonus.charAt(0) === '-' ? '-' : '+';
+    const name = stripHtml(d.name || 'Attack');
+    const monster = stripHtml(d.characterName || '');
+    const damages = parseDamage(String(d.damageText || ''));
+    let text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
+      '}} {{rname=' + escapeTemplate(name) + '}} {{mod=' + escapeTemplate(bonus) +
+      '}} {{r1=[[1d20' + sign + digits + ']]}} {{attack=1}} {{normal=1}}';
+    if (damages.length) {
+      text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}}';
+      if (damages[1]) {
+        text += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}}';
       }
-      log('posting attack roll: ' + text);
+    }
+    log('posting attack roll: ' + text);
+    setTimeout(() => {
+      posting = true;
+      const ok = postPlainChat(text);
+      posting = false;
+      log('attack post result: ' + ok);
+    }, 300);
+    return Promise.resolve(true);
+  }
+  if (msg.cmd === 'npcDescription') {
+    const d = msg.data || {};
+    log('roll info received:', d);
+    if (isNpcData(d) && stripHtml(d.description || '')) {
+      const monster = stripHtml(d.characterName || '');
+      let desc = descToMarkdown(d.description || '');
+      desc = desc.replace(/#[\s\S]*?#/g, '').replace(/\n{2,}/g, '\n').trim();
+      const entryName = stripHtml(d.name || '');
+      if (entryName) {
+        const esc = entryName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        desc = desc.replace(new RegExp('^\\**\\s*' + esc + '\\s*\\**\\.?\\s*', 'i'), '');
+      }
+      const text = buildChatText(entryName, monster, desc);
+      log('posting NPC description for ' + d.name);
       setTimeout(() => {
         posting = true;
         const ok = postPlainChat(text);
         posting = false;
-        log('attack post result: ' + ok);
+        log('description post result: ' + ok + ' text: ' + text.slice(0, 200));
       }, 300);
-    } catch (e) {
-      log('npcAttack error: ' + (e && e.message));
+    } else {
+      log('skipped (not NPC or no description): ' + d.name);
     }
-    return Promise.resolve(true);
-  }
-  if (msg.cmd === 'npcDescription') {
-    try {
-      const d = msg.data || {};
-      log('roll info received:', d);
-      if (isNpcData(d) && stripHtml(d.description || '')) {
-        const monster = stripHtml(d.characterName || '');
-        let desc = descToMarkdown(d.description || '');
-        desc = desc.replace(/#[\s\S]*?#/g, '').replace(/\n{2,}/g, '\n').trim();
-        const entryName = stripHtml(d.name || '');
-        if (entryName) {
-          const esc = entryName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          desc = desc.replace(new RegExp('^\\**\\s*' + esc + '\\s*\\**\\.?\\s*', 'i'), '');
-        }
-        const text = buildChatText(entryName, monster, desc);
-        log('posting NPC description for ' + d.name);
-        setTimeout(() => {
-          posting = true;
-          const ok = postPlainChat(text);
-          posting = false;
-          log('description post result: ' + ok + ' text: ' + text.slice(0, 200));
-        }, 300);
-      } else {
-        log('skipped (not NPC or no description): ' + d.name);
-      }
-    } catch (e) {
-      log('npcDescription error: ' + (e && e.message));
-    }
-    return Promise.resolve(true);
   }
 });
 

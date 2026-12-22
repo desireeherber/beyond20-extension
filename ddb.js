@@ -29,7 +29,42 @@ function parseDamageParts(text) {
   return out;
 }
 
+function storeKey(name) {
+  const monster = (document.querySelector('h1') || {}).textContent || '';
+  return 'b20i-ovr|' + monster.trim() + '|' + name;
+}
+
+async function loadOverrides(key) {
+  try {
+    if (browser.storage.session) {
+      const r = await browser.storage.session.get(key);
+      return r[key] || null;
+    }
+  } catch (e) {}
+  return (window.__b20iOvr && window.__b20iOvr[key]) || null;
+}
+
+async function saveOverrides(key, val) {
+  try {
+    if (browser.storage.session) { await browser.storage.session.set({ [key]: val }); return; }
+  } catch (e) {}
+  window.__b20iOvr = window.__b20iOvr || {};
+  window.__b20iOvr[key] = val;
+}
+
 function openRollDialog(opts) {
+  const key = storeKey(opts.name);
+  loadOverrides(key).then((saved) => {
+    if (saved) {
+      if (saved.bonus !== undefined && saved.bonus !== null) opts.bonus = saved.bonus;
+      if (saved.saveDc) { opts.saveDc = saved.saveDc; opts.saveAttr = saved.saveAttr || opts.saveAttr; }
+      if (saved.damages) opts.damages = saved.damages;
+    }
+    renderDialog(opts, key);
+  });
+}
+
+function renderDialog(opts, key) {
   const old = document.getElementById('b20i-roll-dialog');
   if (old) old.remove();
   const ov = document.createElement('div');
@@ -66,6 +101,7 @@ function openRollDialog(opts) {
       roll: (ov.querySelector('.b20i-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
       type: (ov.querySelector('.b20i-dmg-type[data-i="' + i + '"]') || {}).value || d.type
     }));
+    saveOverrides(key, { bonus: bonus, saveAttr: opts.saveAttr, saveDc: dc, damages: damages });
     ov.remove();
     postAttackToRoll20(opts.name, bonus, opts.saveAttr, dc, damages);
   });

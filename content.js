@@ -118,7 +118,7 @@ browser.runtime.onMessage.addListener((msg) => {
     const damages = Array.isArray(d.damages) && d.damages.length
       ? d.damages
       : parseDamage(String(d.damageText || ''));
-    const extraMod = String(d.extraMod || '').trim();
+    const extraMod = String(d.extraMod || '').trim().replace(/(\d+d\d+)/g, '$1cs0cf0');
     const modSuffix = extraMod ? (extraMod.charAt(0) === '-' ? extraMod : '+' + extraMod) : '';
     let text;
     if (d.saveDc) {

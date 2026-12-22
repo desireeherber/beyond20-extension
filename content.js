@@ -110,6 +110,7 @@ browser.runtime.onMessage.addListener((msg) => {
   }
   if (msg.cmd === 'npcAttack') {
     const d = msg.data || {};
+    log('npcAttack received, crit=' + d.crit + ' bonus=' + d.bonus + ' saveDc=' + d.saveDc);
     const bonus = String(d.bonus || '+0');
     const digits = bonus.replace(/^[+-]/, '');
     const sign = bonus.charAt(0) === '-' ? '-' : '+';

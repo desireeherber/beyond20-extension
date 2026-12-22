@@ -124,23 +124,6 @@ browser.runtime.onMessage.addListener((msg) => {
     downloadLogs();
     return Promise.resolve(true);
   }
-  if (msg.cmd === 'npcCrit') {
-    const d = msg.data || {};
-    const damages = Array.isArray(d.damages) ? d.damages : [];
-    if (!damages.length) return Promise.resolve(true);
-    let critMsg = '&{template:dmg} {{damage=1}} {{desc=' + escapeTemplate('Crit extra damage: ' + stripHtml(d.name || '')) + '}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}}';
-    if (damages[1]) {
-      critMsg += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}}';
-    }
-    log('posting crit damage: ' + critMsg);
-    setTimeout(() => {
-      posting = true;
-      const ok = postChat(critMsg, d.whisper);
-      posting = false;
-      log('crit post result: ' + ok);
-    }, 300);
-    return Promise.resolve(true);
-  }
   if (msg.cmd === 'npcAttack') {
     const d = msg.data || {};
     log('npcAttack received, crit=' + d.crit + ' bonus=' + d.bonus + ' saveDc=' + d.saveDc);

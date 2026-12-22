@@ -321,24 +321,25 @@ function injectButtons() {
     const plain = p.textContent || '';
     const atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
     const save = plain.match(/([A-Za-z]+)\s+Saving Throw:\s*DC\s*(\d+)/i);
-    if (atk) {
+    if (atk || save) {
       const wrap0 = document.createElement('div');
       wrap0.className = 'b20i-desc-wrap';
-      const atkBonus = atk[2];
-      const atkHitIdx = plain.search(/Hit:/i);
-      const atkDmgText = (atkHitIdx >= 0 ? plain.slice(atkHitIdx) : plain);
+      const atkBonus = atk ? atk[2] : null;
+      const hitIdx0 = plain.search(/Hit:/i);
+      const dmgText0 = (hitIdx0 >= 0 ? plain.slice(hitIdx0) : plain);
       const rb0 = document.createElement('button');
       rb0.className = 'b20i-atk-btn';
       rb0.textContent = '';
-      rb0.title = 'Attack roll: ' + name + ' ' + atkBonus;
+      rb0.title = atk ? 'Attack roll: ' + name + ' ' + atkBonus : 'Saving throw: ' + save[1] + ' DC ' + save[2];
       rb0.style.cssText = 'display:block;width:14px;height:14px;margin:0 0 2px 0;cursor:pointer;background:none;border:2px solid #c0392b;border-radius:3px;padding:0;';
       rb0.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const damages = parseDamageParts(atkDmgText);
+        const damages = parseDamageParts(dmgText0);
+        const descForMsg = atk ? trailingDesc(plain) : plain;
         if (!popupsEnabled) {
           loadOverrides(storeKey(name)).then((saved) => {
-            postAttackToRoll20(name, atkBonus, null, null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), trailingDesc(plain));
+            postAttackToRoll20(name, atkBonus, save ? save[1] : null, save ? save[2] : null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), descForMsg);
           });
           return;
         }
@@ -346,10 +347,10 @@ function injectButtons() {
           title: name,
           name: name,
           bonus: atkBonus,
-          saveAttr: null,
-          saveDc: null,
+          saveAttr: save ? save[1] : null,
+          saveDc: save ? save[2] : null,
           damages: damages,
-          desc: trailingDesc(plain)
+          desc: descForMsg
         });
       });
       wrap0.appendChild(rb0);
@@ -373,37 +374,6 @@ function injectButtons() {
     const wrap = document.createElement('div');
     wrap.className = 'b20i-desc-wrap';
     wrap.appendChild(b);
-    if (save) {
-      const hitIdx = plain.search(/Hit:/i);
-      const dmgText = (hitIdx >= 0 ? plain.slice(hitIdx) : plain);
-      const rb = document.createElement('button');
-      rb.className = 'b20i-atk-btn';
-      rb.textContent = '';
-      rb.title = atk ? 'Attack roll: ' + name + ' ' + bonus : 'Saving throw: ' + (save ? save[1] + ' DC ' + save[2] : '');
-      rb.style.cssText = 'display:inline-block;width:14px;height:14px;margin:0 0 2px 4px;cursor:pointer;background:none;border:2px solid #c0392b;border-radius:3px;padding:0;vertical-align:middle;';
-      rb.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        const damages = parseDamageParts(hitIdx >= 0 ? plain.slice(hitIdx) : plain);
-        if (!popupsEnabled) {
-          const damages = parseDamageParts(dmgText);
-          loadOverrides(storeKey(name)).then((saved) => {
-            postAttackToRoll20(name, atk ? atk[2] : null, save ? save[1] : null, save ? save[2] : null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), plain);
-          });
-          return;
-        }
-        openRollDialog({
-          title: name,
-          name: name,
-          bonus: atk ? atk[2] : null,
-          saveAttr: save ? save[1] : null,
-          saveDc: save ? save[2] : null,
-          damages: damages,
-          desc: plain
-        });
-      });
-      wrap.appendChild(rb);
-    }
     const host = anchor.parentNode || strong.parentNode;
     host.insertBefore(wrap, anchor);
   });

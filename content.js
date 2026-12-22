@@ -81,7 +81,7 @@ function hookDamageButton(text) {
 }
 
 function parseAttackInfo(desc) {
-  const m = String(desc).match(/(Melee|Ranged)\s+(Weapon|Spell)\s+Attack:\*?\s*\**\s*([+-]?\d+)/i);
+  const m = String(desc).match(/(Melee|Ranged)\s+([A-Za-z]+)\s+Attack:\*?\s*(?:to hit,?\s*)?\**\s*([+-]?\d+)/i);
   if (!m) return null;
   const nameM = String(desc).match(/\*\*\*([^*]+?)\s*\.\s*\*\*\*/);
   return {

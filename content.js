@@ -167,10 +167,9 @@ browser.runtime.onMessage.addListener((msg) => {
       const adv = String(d.adv || 'normal');
       const advLabel = adv === 'adv' ? ' (advantage)' : adv === 'dis' ? ' (disadvantage)' : '';
       const atkRoll = '[[1d20cs>' + crit + 'cf=1' + sign + digits + modSuffix + ']]';
-      let rollFields;
-      if (adv === 'adv') rollFields = ' {{r1=' + atkRoll + '}} {{r2=' + atkRoll + '}} {{advantage=1}}';
-      else if (adv === 'dis') rollFields = ' {{r1=' + atkRoll + '}} {{r2=' + atkRoll + '}} {{disadvantage=1}}';
-      else rollFields = ' {{r1=' + atkRoll + '}} {{normal=1}}';
+      let rollFields = ' {{r1=' + atkRoll + '}} {{always=1}} {{r2=' + atkRoll + '}}';
+      if (adv === 'adv') rollFields += ' {{advantage=1}}';
+      else if (adv === 'dis') rollFields += ' {{disadvantage=1}}';
       text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
         '}} {{rname=' + escapeTemplate(name + advLabel) + '}} {{mod=' + escapeTemplate(bonus) + '}}' +
         rollFields + ' {{attack=1}}';

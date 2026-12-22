@@ -122,7 +122,7 @@ function renderDialog(opts, key) {
   });
 }
 
-function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, crit, adv, whisper) {
+function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, crit, adv, whisper, description) {
   const monster = (document.querySelector('h1') || {}).textContent || '';
   browser.runtime.sendMessage({
     cmd: 'npcAttack',
@@ -137,6 +137,7 @@ function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, cr
       crit: crit || '20',
       adv: adv || 'normal',
       whisper: !!whisper,
+      description: description || '',
       postNow: true
     }
   }).catch(() => {});
@@ -308,6 +309,9 @@ function injectButtons() {
     const anchor = btn || strong;
     if (anchor.parentNode.querySelector(':scope > .b20i-desc-btn, :scope > div > .b20i-desc-btn')) return;
     strong.dataset.b20iDone = '1';
+    const plain0 = p.textContent || '';
+    const atk0 = plain0.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
+    if (atk0) return;
     const b = document.createElement('button');
     b.className = 'b20i-desc-btn';
     b.textContent = '';

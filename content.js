@@ -170,7 +170,7 @@ browser.runtime.onMessage.addListener((msg) => {
       let rollFields;
       if (adv === 'adv') rollFields = ' {{r1=' + atkRoll + '}} {{r2=' + atkRoll + '}} {{advantage=1}}';
       else if (adv === 'dis') rollFields = ' {{r1=' + atkRoll + '}} {{r2=' + atkRoll + '}} {{disadvantage=1}}';
-      else rollFields = ' {{r1=' + atkRoll + '}} {{normal=1}}';
+      else rollFields = ' {{r1=' + atkRoll + '}} {{normal=1}} {{r2=' + atkRoll + '}}';
       text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
         '}} {{rname=' + escapeTemplate(name + advLabel) + '}} {{mod=' + escapeTemplate(bonus) + '}}' +
         rollFields + ' {{attack=1}}';

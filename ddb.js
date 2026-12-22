@@ -111,13 +111,14 @@ function renderDialog(opts, key) {
     const crit = (ov.querySelector('#b20i-crit') || {}).value || '20';
     const adv = (ov.querySelector('#b20i-adv') || {}).value || 'normal';
     const whisper = !!(ov.querySelector('#b20i-whisper') || {}).checked;
+    const plainDesc = opts.desc || '';
     const damages = opts.damages.map((d, i) => ({
       roll: (ov.querySelector('.b20i-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
       type: (ov.querySelector('.b20i-dmg-type[data-i="' + i + '"]') || {}).value || d.type
     }));
     saveOverrides(key, { bonus: bonus, saveAttr: opts.saveAttr, saveDc: dc, damages: damages, extraMod: extraMod, crit: crit, adv: adv, whisper: whisper });
     ov.remove();
-    postAttackToRoll20(opts.name, bonus, opts.saveAttr, dc, damages, extraMod, crit, adv, whisper);
+    postAttackToRoll20(opts.name, bonus, opts.saveAttr, dc, damages, extraMod, crit, adv, whisper, plainDesc);
   });
 }
 
@@ -330,8 +331,7 @@ function injectButtons() {
     if (atk || save) {
       const bonus = atk ? atk[2] : null;
       const hitIdx = plain.search(/Hit:/i);
-      const dmgText = (hitIdx >= 0 ? plain.slice(hitIdx) : plain);
-      const rb = document.createElement('button');
+      const dmgText = (hitIdx >= 0 ? plain.slice(hitIdx) : plain);      const rb = document.createElement('button');
       rb.className = 'b20i-atk-btn';
       rb.textContent = '';
       rb.title = atk ? 'Attack roll: ' + name + ' ' + bonus : 'Saving throw: ' + (save ? save[1] + ' DC ' + save[2] : '');
@@ -341,9 +341,9 @@ function injectButtons() {
         ev.stopPropagation();
         const damages = parseDamageParts(hitIdx >= 0 ? plain.slice(hitIdx) : plain);
         if (!popupsEnabled) {
-          const damages = parseDamageParts(hitIdx >= 0 ? plain.slice(hitIdx) : plain);
+          const damages = parseDamageParts(dmgText);
           loadOverrides(storeKey(name)).then((saved) => {
-            postAttackToRoll20(name, atk ? atk[2] : null, save ? save[1] : null, save ? save[2] : null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20');
+            postAttackToRoll20(name, atk ? atk[2] : null, save ? save[1] : null, save ? save[2] : null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), plain);
           });
           return;
         }
@@ -353,7 +353,8 @@ function injectButtons() {
           bonus: atk ? atk[2] : null,
           saveAttr: save ? save[1] : null,
           saveDc: save ? save[2] : null,
-          damages: damages
+          damages: damages,
+          desc: plain
         });
       });
       wrap.appendChild(rb);

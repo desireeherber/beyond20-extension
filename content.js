@@ -174,6 +174,10 @@ browser.runtime.onMessage.addListener((msg) => {
       text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
         '}} {{rname=' + escapeTemplate(name + advLabel) + '}} {{mod=' + escapeTemplate(bonus) + '}}' +
         rollFields + ' {{attack=1}}';
+      const descText = descToMarkdown(String(d.description || ''));
+      if (descText) {
+        text += ' {{desc=' + escapeTemplate(descText) + '}}';
+      }
       if (damages.length) {
         text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}} {{crit1=[[' + damages[0].roll.replace(/[+-]\d+$/, '') + ']]}}';
         if (damages[1]) {

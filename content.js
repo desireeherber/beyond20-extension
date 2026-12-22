@@ -175,7 +175,8 @@ browser.runtime.onMessage.addListener((msg) => {
           text += ' {{damage=[[' + damages[0].roll + ']]}} {{dmgcrit=[[' + damages[0].roll.replace(/[+-]\d+$/, '') + ']]}}';
         }
       } else {
-        text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
+        const tpl = damages.length ? 'atkdmg' : 'atk';
+        text = '&{template:' + tpl + '} {{charname=' + escapeTemplate(monster) +
           '}} {{rname=' + escapeTemplate(name + advLabel) + '}} {{mod=' + escapeTemplate(bonus) +
           '}} {{r1=' + atkRoll + '}} {{attack=1}} {{normal=1}}';
       }

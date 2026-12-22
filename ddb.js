@@ -2,7 +2,11 @@ function norm(s) {
   return String(s || '').replace(/[–—]/g, '-').replace(/\s+/g, ' ').toLowerCase();
 }
 
-function postDescriptionToRoll20(name, description) {
+function stripHtml(text) {
+  return String(text || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+}
+
+function postDescriptionToRoll20(name, description, whisper) {
   const monster = (document.querySelector('h1') || {}).textContent || '';
   console.log('[B20I] desc button clicked for ' + name);
   browser.runtime.sendMessage({
@@ -12,6 +16,7 @@ function postDescriptionToRoll20(name, description) {
       characterName: monster.trim(),
       description: description,
       isMonster: location.pathname.indexOf('/monsters/') !== -1,
+      whisper: !!whisper,
       postNow: true
     }
   }).catch(() => {});
@@ -197,12 +202,14 @@ function openDescDialog(name, descHtml) {
         dc: dc,
         damages: dmg,
         extraMod: o.extraMod || '',
-        crit: crit
+        crit: crit,
+        adv: o.adv || 'normal',
+        whisper: whisper
       });
       ov.remove();
       const newDc = dc || (dcMatch ? dcMatch[1] : null);
       const patched = newDc ? String(descHtml).replace(/DC\s*\d+/i, 'DC ' + newDc) : descHtml;
-      postDescriptionToRoll20(name, patched);
+      postDescriptionToRoll20(name, patched, whisper);
     });
   });
 }

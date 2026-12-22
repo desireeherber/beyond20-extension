@@ -357,6 +357,23 @@ function injectButtons() {
         });
       });
       wrap.appendChild(rb);
+      const cb = document.createElement('button');
+      cb.className = 'b20i-crit-btn';
+      cb.textContent = '';
+      cb.title = 'Crit damage: ' + name;
+      cb.style.cssText = 'display:inline-block;width:14px;height:14px;margin:0 0 2px 4px;cursor:pointer;background:none;border:2px solid #e67e22;border-radius:3px;padding:0;vertical-align:middle;';
+      cb.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const critDamages = parseDamageParts(hitIdx >= 0 ? plain.slice(hitIdx) : plain)
+          .map((d) => ({ roll: d.roll.replace(/[+-]\d+$/, ''), type: d.type }));
+        const monster = (document.querySelector('h1') || {}).textContent || '';
+        browser.runtime.sendMessage({
+          cmd: 'npcCrit',
+          data: { name: name, characterName: monster.trim(), damages: critDamages, whisper: popupsEnabled ? undefined : undefined, postNow: true }
+        }).catch(() => {});
+      });
+      wrap.appendChild(cb);
     }
     const host = anchor.parentNode || strong.parentNode;
     host.insertBefore(wrap, anchor);

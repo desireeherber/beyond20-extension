@@ -112,6 +112,23 @@ browser.runtime.onMessage.addListener((msg) => {
     downloadLogs();
     return Promise.resolve(true);
   }
+  if (msg.cmd === 'npcCrit') {
+    const d = msg.data || {};
+    const damages = Array.isArray(d.damages) ? d.damages : [];
+    if (!damages.length) return Promise.resolve(true);
+    let critMsg = '&{template:dmg} {{damage=1}} {{desc=' + escapeTemplate('Crit extra damage: ' + stripHtml(d.name || '')) + '}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}}';
+    if (damages[1]) {
+      critMsg += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}}';
+    }
+    log('posting crit damage: ' + critMsg);
+    setTimeout(() => {
+      posting = true;
+      const ok = postChat(critMsg, d.whisper);
+      posting = false;
+      log('crit post result: ' + ok);
+    }, 300);
+    return Promise.resolve(true);
+  }
   if (msg.cmd === 'npcAttack') {
     const d = msg.data || {};
     log('npcAttack received, crit=' + d.crit + ' bonus=' + d.bonus + ' saveDc=' + d.saveDc);
@@ -158,31 +175,6 @@ browser.runtime.onMessage.addListener((msg) => {
       const ok = postChat(text, d.whisper);
       posting = false;
       log('attack post result: ' + ok);
-      if (ok && !d.saveDc && damages.length) {
-        const critNum = Number(crit) || 20;
-        let tries = 20;
-        const iv = setInterval(() => {
-          const results = document.querySelectorAll('.inlinerollresult');
-          const last = results[results.length - 1];
-          const val = last ? parseInt(last.textContent, 10) : NaN;
-          if (!isNaN(val) || --tries <= 0) {
-            clearInterval(iv);
-            if (!isNaN(val) && val >= critNum) {
-              const critDice = damages.map((x) => ({ roll: x.roll.replace(/[+-]\d+$/, ''), type: x.type }));
-              let critMsg = '&{template:dmg} {{damage=1}} {{desc=Crit extra damage}} {{dmg1flag=1}} {{dmg1=[[' + critDice[0].roll + ']]}} {{dmg1type=' + critDice[0].type + '}}';
-              if (critDice[1]) {
-                critMsg += ' {{dmg2flag=1}} {{dmg2=[[' + critDice[1].roll + ']]}} {{dmg2type=' + critDice[1].type + '}}';
-              }
-              posting = true;
-              postChat(critMsg, d.whisper);
-              posting = false;
-              log('crit threshold reached (' + val + ' >= ' + critNum + '), posted crit damage');
-            } else {
-              log('no crit (' + val + ' < ' + critNum + '), skipping crit damage');
-            }
-          }
-        }, 300);
-      }
     }, 300);
     return Promise.resolve(true);
   }

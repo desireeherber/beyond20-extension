@@ -208,7 +208,21 @@ function openDescDialog(name, descHtml) {
       });
       ov.remove();
       const newDc = dc || (dcMatch ? dcMatch[1] : null);
-      const patched = newDc ? String(descHtml).replace(/DC\s*\d+/i, 'DC ' + newDc) : descHtml;
+      let patched = plain;
+      if (newDc && /DC\s*\d+/i.test(patched)) {
+        patched = patched.replace(/DC\s*\d+/i, 'DC ' + newDc);
+      }
+      if (atk && bonus !== null && bonus !== undefined) {
+        const norm = String(bonus).replace(/^\+/, '');
+        patched = patched.replace(/(Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?)\*?\s*[+-]?\d+/i, '$1' + (Number(norm) >= 0 ? '+' : '') + norm);
+      }
+      dmg.forEach((d, i) => {
+        const oldRoll = damages[i] ? damages[i].roll : null;
+        if (oldRoll && d.roll !== oldRoll) {
+          patched = patched.split(oldRoll.replace(/\s+/g, '')).join(d.roll);
+          patched = patched.split(oldRoll).join(d.roll);
+        }
+      });
       postDescriptionToRoll20(name, patched, whisper);
     });
   });

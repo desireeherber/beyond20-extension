@@ -72,9 +72,9 @@ function injectButtons() {
     wrap.className = 'b20i-desc-wrap';
     wrap.appendChild(b);
     const plain = p.textContent || '';
-    const atk = plain.match(/(?:(Melee|Ranged)\s+)?([A-Za-z]+)\s+Attack:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
+    const atk = plain.match(/(?:(?:Melee|Ranged)(?:\s+or\s+(?:Melee|Ranged))?\s+)?[A-Za-z]+(?:\s+[A-Za-z]+)?\s+Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
     if (atk) {
-      const bonus = atk[3];
+      const bonus = atk[1];
       const hitIdx = plain.search(/Hit:/i);
       const dmgText = hitIdx >= 0 ? plain.slice(hitIdx) : '';
       const rb = document.createElement('button');

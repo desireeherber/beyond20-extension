@@ -118,6 +118,8 @@ browser.runtime.onMessage.addListener((msg) => {
     const damages = Array.isArray(d.damages) && d.damages.length
       ? d.damages
       : parseDamage(String(d.damageText || ''));
+    const extraMod = String(d.extraMod || '').trim();
+    const modSuffix = extraMod ? (extraMod.charAt(0) === '-' ? extraMod : '+' + extraMod) : '';
     let text;
     if (d.saveDc) {
       text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
@@ -129,12 +131,16 @@ browser.runtime.onMessage.addListener((msg) => {
       const sign = bonus.charAt(0) === '-' ? '-' : '+';
       text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
         '}} {{rname=' + escapeTemplate(name) + '}} {{mod=' + escapeTemplate(bonus) +
-        '}} {{r1=[[1d20' + sign + digits + ']]}} {{attack=1}} {{normal=1}}';
+        '}} {{r1=[[1d20' + sign + digits + modSuffix + ']]}} {{attack=1}} {{normal=1}}';
     }
     if (damages.length) {
-      text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}}';
-      if (damages[1]) {
-        text += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}}';
+      const dmgList = damages.map((x, i) => {
+        const roll = (i === 0 && d.saveDc && modSuffix) ? x.roll + modSuffix : x.roll;
+        return { roll: roll, type: x.type };
+      });
+      text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + dmgList[0].roll + ']]}} {{dmg1type=' + dmgList[0].type + '}}';
+      if (dmgList[1]) {
+        text += ' {{dmg2flag=1}} {{dmg2=[[' + dmgList[1].roll + ']]}} {{dmg2type=' + dmgList[1].type + '}}';
       }
     }
     log('posting attack roll: ' + text);

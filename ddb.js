@@ -130,15 +130,18 @@ function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, cr
 }
 
 function openDescDialog(name, descHtml) {
-  const key = 'b20i-desc-ovr|' + ((document.querySelector('h1') || {}).textContent || '').trim() + '|' + name;
-  const dcMatch = String(descHtml).match(/DC\s*(\d+)/i);
+  const key = storeKey(name);
+  const plain = stripHtml(descHtml);
+  const dcMatch = plain.match(/DC\s*(\d+)/i);
+  const atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
+  const save = plain.match(/([A-Za-z]+)\s+Saving Throw:\s*DC\s*(\d+)/i);
+  const damages = parseDamageParts(plain);
   loadOverrides(key).then((saved) => {
-    let dc = dcMatch ? dcMatch[1] : null;
-    if (saved && saved.dc) dc = saved.dc;
-    if (!dc) {
-      postDescriptionToRoll20(name, descHtml);
-      return;
-    }
+    const o = saved || {};
+    if (atk && o.bonus !== undefined && o.bonus !== null) { /* keep stored */ }
+    if (dcMatch && o.dc) o.dc = o.dc; else if (dcMatch) o.dc = dcMatch[1];
+    if (save && o.saveDc) o.saveDc = o.saveDc; else if (save) { o.saveDc = save[2]; o.saveAttr = save[1]; }
+    if (o.damages) damages.length = 0, o.damages.forEach((d) => damages.push(d));
     const old = document.getElementById('b20i-roll-dialog');
     if (old) old.remove();
     const ov = document.createElement('div');
@@ -146,18 +149,50 @@ function openDescDialog(name, descHtml) {
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
     const box = document.createElement('div');
     box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:320px;font:14px sans-serif;border:2px solid #2b6cb0;';
-    box.innerHTML = '<div style="font-weight:bold;font-size:16px;margin-bottom:10px;">' + name + '</div>' +
-      '<div style="margin-bottom:8px;">DC: <input id="b20i-dc" type="number" value="' + dc + '" style="width:70px;background:#000;color:#eee;border:1px solid #666;"></div>' +
-      '<div style="margin-top:12px;text-align:right;"><button id="b20i-cancel" style="margin-right:8px;">Abbrechen</button><button id="b20i-send" style="background:#2b6cb0;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">An Roll20 senden</button></div>';
+    let html = '<div style="font-weight:bold;font-size:16px;margin-bottom:10px;">' + name + ' (Beschreibung)</div>';
+    if (atk) {
+      const normBonus = String(o.bonus || atk[2]).replace(/^\+/, '');
+      html += '<div style="margin-bottom:8px;">To-Hit-Bonus: <select id="b20i-bonus">';
+      for (let i = -5; i <= 30; i++) {
+        html += '<option value="' + i + '"' + (String(i) === normBonus ? ' selected' : '') + '>' + (i >= 0 ? '+' : '') + i + '</option>';
+      }
+      html += '</select> Crit-Schwelle: <input id="b20i-crit" type="number" value="' + (o.crit || 20) + '" style="width:55px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    }
+    if (dcMatch || save) {
+      html += '<div style="margin-bottom:8px;">DC' + (save ? ' (' + (o.saveAttr || save[1]) + ' Save)' : '') + ': <input id="b20i-dc" type="number" value="' + (o.dc || o.saveDc || (dcMatch ? dcMatch[1] : (save ? save[2] : 20))) + '" style="width:70px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    }
+    if (damages.length) {
+      html += '<div style="margin-bottom:8px;">Damage:</div>';
+      damages.forEach((d, i) => {
+        html += '<div style="margin-bottom:4px;"><input class="b20i-dmg-roll" data-i="' + i + '" value="' + d.roll + '" style="width:90px;background:#000;color:#eee;border:1px solid #666;"> <input class="b20i-dmg-type" data-i="' + i + '" value="' + d.type + '" style="width:110px;background:#000;color:#eee;border:1px solid #666;"></div>';
+      });
+    }
+    html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-cancel" style="margin-right:8px;">Abbrechen</button><button id="b20i-send" style="background:#2b6cb0;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">An Roll20 senden</button></div>';
+    box.innerHTML = html;
     ov.appendChild(box);
     document.body.appendChild(ov);
     ov.querySelector('#b20i-cancel').addEventListener('click', () => ov.remove());
     ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
     ov.querySelector('#b20i-send').addEventListener('click', () => {
-      const newDc = ov.querySelector('#b20i-dc').value;
+      const bonus = ov.querySelector('#b20i-bonus') ? ov.querySelector('#b20i-bonus').value : (o.bonus || null);
+      const dc = ov.querySelector('#b20i-dc') ? ov.querySelector('#b20i-dc').value : null;
+      const crit = ov.querySelector('#b20i-crit') ? ov.querySelector('#b20i-crit').value : (o.crit || '20');
+      const dmg = damages.map((d, i) => ({
+        roll: (ov.querySelector('.b20i-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
+        type: (ov.querySelector('.b20i-dmg-type[data-i="' + i + '"]') || {}).value || d.type
+      }));
+      saveOverrides(key, {
+        bonus: bonus,
+        saveAttr: save ? save[1] : o.saveAttr,
+        saveDc: dc || o.saveDc,
+        dc: dc,
+        damages: dmg,
+        extraMod: o.extraMod || '',
+        crit: crit
+      });
       ov.remove();
-      saveOverrides(key, { dc: newDc });
-      const patched = String(descHtml).replace(/DC\s*\d+/i, 'DC ' + newDc);
+      const newDc = dc || (dcMatch ? dcMatch[1] : null);
+      const patched = newDc ? String(descHtml).replace(/DC\s*\d+/i, 'DC ' + newDc) : descHtml;
       postDescriptionToRoll20(name, patched);
     });
   });

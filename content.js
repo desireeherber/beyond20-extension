@@ -151,7 +151,7 @@ browser.runtime.onMessage.addListener((msg) => {
       const ok = postPlainChat(text);
       if (ok && !d.saveDc && damages.length) {
         const critDice = damages.map((x) => ({ roll: x.roll.replace(/[+-]\d+$/, ''), type: x.type }));
-        let critMsg = '&{template:dmg} {{damage=1}} {{desc=Crit-Zusatzschaden}} {{dmg1flag=1}} {{dmg1=[[' + critDice[0].roll + ']]}} {{dmg1type=' + critDice[0].type + '}}';
+        let critMsg = '&{template:dmg} {{damage=1}} {{desc=Crit extra damage}} {{dmg1flag=1}} {{dmg1=[[' + critDice[0].roll + ']]}} {{dmg1type=' + critDice[0].type + '}}';
         if (critDice[1]) {
           critMsg += ' {{dmg2flag=1}} {{dmg2=[[' + critDice[1].roll + ']]}} {{dmg2type=' + critDice[1].type + '}}';
         }

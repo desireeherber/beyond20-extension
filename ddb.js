@@ -77,20 +77,20 @@ function renderDialog(opts, key) {
   let html = '<div style="font-weight:bold;font-size:16px;margin-bottom:10px;">' + opts.title + '</div>';
   if (opts.bonus !== null && opts.bonus !== undefined) {
     const normBonus = String(opts.bonus).replace(/^\+/, '');
-    html += '<div style="margin-bottom:8px;">To-Hit-Bonus: <select id="b20i-bonus">';
+    html += '<div style="margin-bottom:8px;">To-hit bonus: <select id="b20i-bonus">';
     for (let i = -5; i <= 30; i++) {
       html += '<option value="' + i + '"' + (String(i) === normBonus ? ' selected' : '') + '>' + (i >= 0 ? '+' : '') + i + '</option>';
     }
-    html += '</select> Zusatz-Mod: <input id="b20i-extramod" value="' + (opts.extraMod || '') + '" placeholder="z.B. 1d4 oder -2" style="width:80px;background:#000;color:#eee;border:1px solid #666;"> Crit-Schwelle: <input id="b20i-crit" type="number" value="' + (opts.crit || 20) + '" style="width:55px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    html += '</select> Extra mod: <input id="b20i-extramod" value="' + (opts.extraMod || '') + '" placeholder="e.g. 1d4 or -2" style="width:80px;background:#000;color:#eee;border:1px solid #666;"> Crit threshold: <input id="b20i-crit" type="number" value="' + (opts.crit || 20) + '" style="width:55px;background:#000;color:#eee;border:1px solid #666;"></div>';
   }
   if (opts.saveDc) {
-    html += '<div style="margin-bottom:8px;">Save: ' + opts.saveAttr + ' DC <input id="b20i-dc" type="number" value="' + opts.saveDc + '" style="width:70px;background:#000;color:#eee;border:1px solid #666;"> Zusatz-Mod: <input id="b20i-extramod" value="' + (opts.extraMod || '') + '" placeholder="z.B. 1d4" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    html += '<div style="margin-bottom:8px;">Save: ' + opts.saveAttr + ' DC <input id="b20i-dc" type="number" value="' + opts.saveDc + '" style="width:70px;background:#000;color:#eee;border:1px solid #666;"> Extra mod: <input id="b20i-extramod" value="' + (opts.extraMod || '') + '" placeholder="e.g. 1d4" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
   }
   html += '<div style="margin-bottom:8px;">Damage:</div>';
   opts.damages.forEach((d, i) => {
     html += '<div style="margin-bottom:4px;"><input class="b20i-dmg-roll" data-i="' + i + '" value="' + d.roll + '" style="width:90px;background:#000;color:#eee;border:1px solid #666;"> <input class="b20i-dmg-type" data-i="' + i + '" value="' + d.type + '" style="width:110px;background:#000;color:#eee;border:1px solid #666;"></div>';
   });
-  html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-cancel" style="margin-right:8px;">Abbrechen</button><button id="b20i-send" style="background:#c0392b;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">An Roll20 senden</button></div>';
+  html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-send" style="background:#c0392b;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Send to Roll20</button></div>';
   box.innerHTML = html;
   ov.appendChild(box);
   document.body.appendChild(ov);
@@ -149,14 +149,14 @@ function openDescDialog(name, descHtml) {
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
     const box = document.createElement('div');
     box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:320px;font:14px sans-serif;border:2px solid #2b6cb0;';
-    let html = '<div style="font-weight:bold;font-size:16px;margin-bottom:10px;">' + name + ' (Beschreibung)</div>';
+    let html = '<div style="font-weight:bold;font-size:16px;margin-bottom:10px;">' + name + ' (Description)</div>';
     if (atk) {
       const normBonus = String(o.bonus || atk[2]).replace(/^\+/, '');
-      html += '<div style="margin-bottom:8px;">To-Hit-Bonus: <select id="b20i-bonus">';
+      html += '<div style="margin-bottom:8px;">To-hit bonus: <select id="b20i-bonus">';
       for (let i = -5; i <= 30; i++) {
         html += '<option value="' + i + '"' + (String(i) === normBonus ? ' selected' : '') + '>' + (i >= 0 ? '+' : '') + i + '</option>';
       }
-      html += '</select> Crit-Schwelle: <input id="b20i-crit" type="number" value="' + (o.crit || 20) + '" style="width:55px;background:#000;color:#eee;border:1px solid #666;"></div>';
+      html += '</select> Crit threshold: <input id="b20i-crit" type="number" value="' + (o.crit || 20) + '" style="width:55px;background:#000;color:#eee;border:1px solid #666;"></div>';
     }
     if (dcMatch || save) {
       html += '<div style="margin-bottom:8px;">DC' + (save ? ' (' + (o.saveAttr || save[1]) + ' Save)' : '') + ': <input id="b20i-dc" type="number" value="' + (o.dc || o.saveDc || (dcMatch ? dcMatch[1] : (save ? save[2] : 20))) + '" style="width:70px;background:#000;color:#eee;border:1px solid #666;"></div>';
@@ -167,7 +167,7 @@ function openDescDialog(name, descHtml) {
         html += '<div style="margin-bottom:4px;"><input class="b20i-dmg-roll" data-i="' + i + '" value="' + d.roll + '" style="width:90px;background:#000;color:#eee;border:1px solid #666;"> <input class="b20i-dmg-type" data-i="' + i + '" value="' + d.type + '" style="width:110px;background:#000;color:#eee;border:1px solid #666;"></div>';
       });
     }
-    html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-cancel" style="margin-right:8px;">Abbrechen</button><button id="b20i-send" style="background:#2b6cb0;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">An Roll20 senden</button></div>';
+    html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-send" style="background:#2b6cb0;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Send to Roll20</button></div>';
     box.innerHTML = html;
     ov.appendChild(box);
     document.body.appendChild(ov);
@@ -229,7 +229,7 @@ function injectToggle() {
   const wrap = document.createElement('div');
   wrap.id = 'b20i-popup-toggle';
   wrap.style.cssText = 'margin:0 0 6px 0;font:12px sans-serif;color:#333;display:flex;align-items:center;gap:6px;';
-  wrap.innerHTML = 'Popup-Anpassungen: <label style="position:relative;display:inline-block;width:34px;height:18px;">' +
+  wrap.innerHTML = 'Popup adjustments: <label style="position:relative;display:inline-block;width:34px;height:18px;">' +
     '<input type="checkbox" id="b20i-popup-cb" style="opacity:0;width:0;height:0;">' +
     '<span style="position:absolute;inset:0;background:#999;border-radius:18px;transition:.2s;"></span></label>';
   h1.parentNode.insertBefore(wrap, h1);
@@ -304,7 +304,7 @@ function injectButtons() {
       const rb = document.createElement('button');
       rb.className = 'b20i-atk-btn';
       rb.textContent = '';
-      rb.title = atk ? 'Angriffswurf: ' + name + ' ' + bonus : 'Rettungswurf: ' + (save ? save[1] + ' DC ' + save[2] : '');
+      rb.title = atk ? 'Attack roll: ' + name + ' ' + bonus : 'Saving throw: ' + (save ? save[1] + ' DC ' + save[2] : '');
       rb.style.cssText = 'display:inline-block;width:14px;height:14px;margin:0 0 2px 4px;cursor:pointer;background:none;border:2px solid #c0392b;border-radius:3px;padding:0;vertical-align:middle;';
       rb.addEventListener('click', (ev) => {
         ev.preventDefault();

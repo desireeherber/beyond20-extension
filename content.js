@@ -131,19 +131,19 @@ browser.runtime.onMessage.addListener((msg) => {
       const digits = bonus.replace(/^[+-]/, '');
       const sign = bonus.charAt(0) === '-' ? '-' : '+';
       const crit = String(d.crit || '20');
-      text = '**' + name + '**' + (monster ? ' *(' + monster + ')*' : '') +
-        ' [[1d20cs' + crit + 'cf1' + sign + digits + modSuffix + ']] Attack';
+      text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
+        '}} {{rname=' + escapeTemplate(name) + '}} {{mod=' + escapeTemplate(bonus) +
+        '}} {{r1=[[1d20cs' + crit + 'cf1' + sign + digits + modSuffix + ']]}} {{attack=1}} {{normal=1}}';
     }
     if (damages.length) {
       const dmgList = damages.map((x, i) => {
         const roll = (i === 0 && d.saveDc && modSuffix) ? x.roll + modSuffix : x.roll;
         return { roll: roll, type: x.type };
       });
-      let dmgMsg = '&{template:dmg} {{damage=1}} {{desc=' + escapeTemplate(name) + '}} {{dmg1flag=1}} {{dmg1=[[' + dmgList[0].roll + ']]}} {{dmg1type=' + dmgList[0].type + '}}';
+      text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + dmgList[0].roll + ']]}} {{dmg1type=' + dmgList[0].type + '}}';
       if (dmgList[1]) {
-        dmgMsg += ' {{dmg2flag=1}} {{dmg2=[[' + dmgList[1].roll + ']]}} {{dmg2type=' + dmgList[1].type + '}}';
+        text += ' {{dmg2flag=1}} {{dmg2=[[' + dmgList[1].roll + ']]}} {{dmg2type=' + dmgList[1].type + '}}';
       }
-      text = text + '\n' + dmgMsg;
     }
     log('posting attack roll: ' + text);
     setTimeout(() => {

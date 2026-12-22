@@ -123,6 +123,40 @@ function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages) {
   }).catch(() => {});
 }
 
+function openDescDialog(name, descHtml) {
+  const key = 'b20i-desc-ovr|' + ((document.querySelector('h1') || {}).textContent || '').trim() + '|' + name;
+  const dcMatch = String(descHtml).match(/DC\s*(\d+)/i);
+  loadOverrides(key).then((saved) => {
+    let dc = dcMatch ? dcMatch[1] : null;
+    if (saved && saved.dc) dc = saved.dc;
+    if (!dc) {
+      postDescriptionToRoll20(name, descHtml);
+      return;
+    }
+    const old = document.getElementById('b20i-roll-dialog');
+    if (old) old.remove();
+    const ov = document.createElement('div');
+    ov.id = 'b20i-roll-dialog';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:320px;font:14px sans-serif;border:2px solid #2b6cb0;';
+    box.innerHTML = '<div style="font-weight:bold;font-size:16px;margin-bottom:10px;">' + name + '</div>' +
+      '<div style="margin-bottom:8px;">DC: <input id="b20i-dc" type="number" value="' + dc + '" style="width:70px;background:#000;color:#eee;border:1px solid #666;"></div>' +
+      '<div style="margin-top:12px;text-align:right;"><button id="b20i-cancel" style="margin-right:8px;">Abbrechen</button><button id="b20i-send" style="background:#2b6cb0;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">An Roll20 senden</button></div>';
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+    ov.querySelector('#b20i-cancel').addEventListener('click', () => ov.remove());
+    ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+    ov.querySelector('#b20i-send').addEventListener('click', () => {
+      const newDc = ov.querySelector('#b20i-dc').value;
+      ov.remove();
+      saveOverrides(key, { dc: newDc });
+      const patched = String(descHtml).replace(/DC\s*\d+/i, 'DC ' + newDc);
+      postDescriptionToRoll20(name, patched);
+    });
+  });
+}
+
 function injectButtons() {
   const stat = document.querySelector('.mon-stat-block') || document.querySelector('[class*="mon-stat-block"]') || document.body;
   stat.querySelectorAll('strong').forEach((strong) => {
@@ -156,7 +190,7 @@ function injectButtons() {
     b.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      postDescriptionToRoll20(name, desc);
+      openDescDialog(name, desc);
     });
     const wrap = document.createElement('div');
     wrap.className = 'b20i-desc-wrap';

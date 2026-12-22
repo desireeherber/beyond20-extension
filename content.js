@@ -116,9 +116,19 @@ browser.runtime.onMessage.addListener((msg) => {
     const name = stripHtml(d.name || 'Attack');
     const monster = stripHtml(d.characterName || '');
     const damages = parseDamage(String(d.damageText || ''));
-    let text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
-      '}} {{rname=' + escapeTemplate(name) + '}} {{mod=' + escapeTemplate(bonus) +
-      '}} {{r1=[[1d20' + sign + digits + ']]}} {{attack=1}} {{normal=1}}';
+    let text;
+    if (d.saveDc) {
+      text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
+        '}} {{rname=' + escapeTemplate(name) + '}} {{save=1}} {{saveattr=' + escapeTemplate(String(d.saveAttr || '')) +
+        '}} {{savedc=' + escapeTemplate(String(d.saveDc)) + '}}';
+    } else {
+      const bonus = String(d.bonus || '+0');
+      const digits = bonus.replace(/^[+-]/, '');
+      const sign = bonus.charAt(0) === '-' ? '-' : '+';
+      text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
+        '}} {{rname=' + escapeTemplate(name) + '}} {{mod=' + escapeTemplate(bonus) +
+        '}} {{r1=[[1d20' + sign + digits + ']]}} {{attack=1}} {{normal=1}}';
+    }
     if (damages.length) {
       text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}}';
       if (damages[1]) {

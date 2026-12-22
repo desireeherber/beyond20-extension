@@ -19,14 +19,16 @@ function postDescriptionToRoll20(name, description) {
 
 const ROLL_BTN_SEL = '.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20-custom-roll-button, .ct-beyond20-spell-icon, .ct-beyond20-custom-roll';
 
-function postAttackToRoll20(name, bonus, damageText) {
+function postAttackToRoll20(name, bonus, damageText, saveAttr, saveDc) {
   const monster = (document.querySelector('h1') || {}).textContent || '';
   browser.runtime.sendMessage({
     cmd: 'npcAttack',
     data: {
       name: name,
       characterName: monster.trim(),
-      bonus: bonus,
+      bonus: bonus || null,
+      saveAttr: saveAttr || null,
+      saveDc: saveDc || null,
       damageText: damageText,
       postNow: true
     }
@@ -73,19 +75,20 @@ function injectButtons() {
     wrap.appendChild(b);
     const plain = p.textContent || '';
     const atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
-    if (atk) {
-      const bonus = atk[2];
+    const save = plain.match(/([A-Za-z]+)\s+Saving Throw:\s*DC\s*(\d+)/i);
+    if (atk || save) {
+      const bonus = atk ? atk[2] : null;
       const hitIdx = plain.search(/Hit:/i);
-      const dmgText = hitIdx >= 0 ? plain.slice(hitIdx) : '';
+      const dmgText = (hitIdx >= 0 ? plain.slice(hitIdx) : plain);
       const rb = document.createElement('button');
       rb.className = 'b20i-atk-btn';
       rb.textContent = '';
-      rb.title = 'Angriffswurf: ' + name + ' ' + bonus;
+      rb.title = atk ? 'Angriffswurf: ' + name + ' ' + bonus : 'Rettungswurf: ' + (save ? save[1] + ' DC ' + save[2] : '');
       rb.style.cssText = 'display:inline-block;width:14px;height:14px;margin:0 0 2px 4px;cursor:pointer;background:none;border:2px solid #c0392b;border-radius:3px;padding:0;vertical-align:middle;';
       rb.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        postAttackToRoll20(name, bonus, dmgText);
+        postAttackToRoll20(name, bonus, dmgText, save ? save[1] : null, save ? save[2] : null);
       });
       wrap.appendChild(rb);
     }

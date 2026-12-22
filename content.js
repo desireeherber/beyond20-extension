@@ -53,7 +53,7 @@ function parseDamage(desc) {
 function hookDamageButton(text) {
   let tries = 20;
   const iv = setInterval(() => {
-    const link = document.querySelector("a[href='!b20i-dmg']");
+    const link = document.querySelector("a[href*='b20i-dmg']");
     if (link && !link.dataset.b20iHooked) {
       link.dataset.b20iHooked = '1';
       link.addEventListener('click', (ev) => {
@@ -160,14 +160,14 @@ browser.runtime.onMessage.addListener((msg) => {
       : '';
     const rname = damages.length ? '[' + name + '](!b20i-dmg)' : name;
     const text = '&{template:simple} {{charname=' + escapeTemplate(monster) +
-      '}} {{rname=' + rname + '}} {{mod=' + bonus + '}} {{r1=[[1d20' + sign + digits + ']]}} {{attack=1}} {{normal=1}}' +
-      (dmgText ? '\n' + dmgText : '');
+      '}} {{rname=' + rname + '}} {{mod=' + bonus + '}} {{r1=[[1d20' + sign + digits + ']]}} {{attack=1}} {{normal=1}}';
     log('posting attack roll: ' + text);
     setTimeout(() => {
       posting = true;
       const ok = postPlainChat(text);
-      posting = false;
+      if (ok && dmgText) setTimeout(() => { postPlainChat(dmgText); }, 400);
       if (ok && damages.length) hookDamageButton(dmgText);
+      posting = false;
       log('attack post result: ' + ok);
     }, 300);
     return Promise.resolve(true);

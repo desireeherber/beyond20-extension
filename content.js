@@ -50,6 +50,18 @@ function parseDamage(desc) {
   return out;
 }
 
+function parseAttackInfo(desc) {
+  const m = String(desc).match(/(?:(Melee|Ranged)\s+)?([A-Za-z]+)\s+Attack:\*?\s*(?:to hit,?\s*)?\**\s*([+-]?\d+)/i);
+  if (!m) return null;
+  const nameM = String(desc).match(/\*\*\*([^*]+?)\s*\.\s*\*\*\*/);
+  return {
+    name: nameM ? nameM[1].trim() : null,
+    range: m[1] || '',
+    type: m[2],
+    bonus: m[3]
+  };
+}
+
 function buildChatText(name, monster, desc) {
   return '&{template:traits} {{name=' + escapeTemplate(name || '') +
     '}} {{source=' + escapeTemplate(monster) +

@@ -19,17 +19,68 @@ function postDescriptionToRoll20(name, description) {
 
 const ROLL_BTN_SEL = '.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20-custom-roll-button, .ct-beyond20-spell-icon, .ct-beyond20-custom-roll';
 
-function postAttackToRoll20(name, bonus, damageText, saveAttr, saveDc) {
+function parseDamageParts(text) {
+  const out = [];
+  const re = /(\d+d\d+(?:\s*[+-]\s*\d+)?)\)?\s*([A-Za-z]+)\s+damage/gi;
+  let m;
+  while ((m = re.exec(String(text)))) {
+    out.push({ roll: m[1].replace(/\s+/g, ''), type: m[2] });
+  }
+  return out;
+}
+
+function openRollDialog(opts) {
+  const old = document.getElementById('b20i-roll-dialog');
+  if (old) old.remove();
+  const ov = document.createElement('div');
+  ov.id = 'b20i-roll-dialog';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:320px;font:14px sans-serif;border:2px solid #c0392b;';
+  let html = '<div style="font-weight:bold;font-size:16px;margin-bottom:10px;">' + opts.title + '</div>';
+  if (opts.bonus !== null && opts.bonus !== undefined) {
+    html += '<div style="margin-bottom:8px;">To-Hit-Bonus: <select id="b20i-bonus">';
+    for (let i = -5; i <= 30; i++) {
+      html += '<option value="' + i + '"' + (String(i) === String(opts.bonus) ? ' selected' : '') + '>' + (i >= 0 ? '+' : '') + i + '</option>';
+    }
+    html += '</select></div>';
+  }
+  if (opts.saveDc) {
+    html += '<div style="margin-bottom:8px;">Save: ' + opts.saveAttr + ' DC <input id="b20i-dc" type="number" value="' + opts.saveDc + '" style="width:70px;background:#000;color:#eee;border:1px solid #666;"></div>';
+  }
+  html += '<div style="margin-bottom:8px;">Damage:</div>';
+  opts.damages.forEach((d, i) => {
+    html += '<div style="margin-bottom:4px;"><input class="b20i-dmg-roll" data-i="' + i + '" value="' + d.roll + '" style="width:90px;background:#000;color:#eee;border:1px solid #666;"> <input class="b20i-dmg-type" data-i="' + i + '" value="' + d.type + '" style="width:110px;background:#000;color:#eee;border:1px solid #666;"></div>';
+  });
+  html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-cancel" style="margin-right:8px;">Abbrechen</button><button id="b20i-send" style="background:#c0392b;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">An Roll20 senden</button></div>';
+  box.innerHTML = html;
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  ov.querySelector('#b20i-cancel').addEventListener('click', () => ov.remove());
+  ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+  ov.querySelector('#b20i-send').addEventListener('click', () => {
+    const bonus = ov.querySelector('#b20i-bonus') ? ov.querySelector('#b20i-bonus').value : null;
+    const dc = ov.querySelector('#b20i-dc') ? ov.querySelector('#b20i-dc').value : null;
+    const damages = opts.damages.map((d, i) => ({
+      roll: (ov.querySelector('.b20i-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
+      type: (ov.querySelector('.b20i-dmg-type[data-i="' + i + '"]') || {}).value || d.type
+    }));
+    ov.remove();
+    postAttackToRoll20(opts.name, bonus, opts.saveAttr, dc, damages);
+  });
+}
+
+function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages) {
   const monster = (document.querySelector('h1') || {}).textContent || '';
   browser.runtime.sendMessage({
     cmd: 'npcAttack',
     data: {
       name: name,
       characterName: monster.trim(),
-      bonus: bonus || null,
+      bonus: bonus,
       saveAttr: saveAttr || null,
       saveDc: saveDc || null,
-      damageText: damageText,
+      damages: damages || [],
       postNow: true
     }
   }).catch(() => {});
@@ -88,7 +139,15 @@ function injectButtons() {
       rb.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        postAttackToRoll20(name, bonus, dmgText, save ? save[1] : null, save ? save[2] : null);
+        const damages = parseDamageParts(hitIdx >= 0 ? plain.slice(hitIdx) : plain);
+        openRollDialog({
+          title: name,
+          name: name,
+          bonus: atk ? atk[2] : null,
+          saveAttr: save ? save[1] : null,
+          saveDc: save ? save[2] : null,
+          damages: damages
+        });
       });
       wrap.appendChild(rb);
     }

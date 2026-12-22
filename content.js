@@ -115,7 +115,9 @@ browser.runtime.onMessage.addListener((msg) => {
     const sign = bonus.charAt(0) === '-' ? '-' : '+';
     const name = stripHtml(d.name || 'Attack');
     const monster = stripHtml(d.characterName || '');
-    const damages = parseDamage(String(d.damageText || ''));
+    const damages = Array.isArray(d.damages) && d.damages.length
+      ? d.damages
+      : parseDamage(String(d.damageText || ''));
     let text;
     if (d.saveDc) {
       text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +

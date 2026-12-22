@@ -232,7 +232,7 @@ browser.storage.onChanged.addListener((changes, area) => {
 (function badge() {
   const b = document.createElement('div');
   b.id = 'b20i-badge';
-  b.textContent = 'B20I active';
+  b.textContent = 'B2R20MR';
   b.style.cssText = 'position:fixed;bottom:4px;right:4px;z-index:99999;background:#060;color:#fff;font:11px sans-serif;padding:2px 6px;border-radius:3px;';
   (document.body || document.documentElement).appendChild(b);
 })();

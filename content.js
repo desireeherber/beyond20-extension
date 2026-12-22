@@ -148,6 +148,10 @@ browser.runtime.onMessage.addListener((msg) => {
     setTimeout(() => {
       posting = true;
       const ok = postPlainChat(text);
+      if (ok && !d.saveDc && damages.length) {
+        const critDice = damages.map((x) => '[[' + x.roll.replace(/[+-]\d+$/, '') + ']] ' + x.type).join(', ');
+        setTimeout(() => { postPlainChat('Crit-Zusatzschaden: ' + critDice); }, 400);
+      }
       posting = false;
       log('attack post result: ' + ok);
     }, 300);

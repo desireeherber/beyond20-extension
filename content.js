@@ -168,17 +168,10 @@ browser.runtime.onMessage.addListener((msg) => {
       const advLabel = adv === 'adv' ? ' (advantage)' : adv === 'dis' ? ' (disadvantage)' : '';
       const dice = adv === 'adv' ? '2d20kh1' : adv === 'dis' ? '2d20kl1' : '1d20';
       const atkRoll = '[[' + dice + 'cs' + crit + 'cf1' + sign + digits + modSuffix + ']]';
-      if (use5eAttack) {
-        text = '&{template:5eAttack} {{name=' + escapeTemplate(name + advLabel) +
-          '}} {{subtags=' + escapeTemplate(monster) + '}} {{attack=' + atkRoll + '}} {{attackadv=' + atkRoll + '}}';
-        if (damages.length) {
-          text += ' {{damage=[[' + damages[0].roll + ']]}} {{dmgcrit=[[' + damages[0].roll.replace(/[+-]\d+$/, '') + ']]}}';
-        }
-      } else {
-        const tpl = damages.length ? 'atkdmg' : 'atk';
-        text = '&{template:' + tpl + '} {{charname=' + escapeTemplate(monster) +
-          '}} {{rname=' + escapeTemplate(name + advLabel) + '}} {{mod=' + escapeTemplate(bonus) +
-          '}} {{r1=' + atkRoll + '}} {{attack=1}} {{normal=1}}';
+      text = '&{template:5eAttack} {{name=' + escapeTemplate(name + advLabel) +
+        '}} {{subtags=' + escapeTemplate(monster) + '}} {{attack=' + atkRoll + '}} {{attackadv=' + atkRoll + '}}';
+      if (damages.length) {
+        text += ' {{damage=[[' + damages[0].roll + ']]}} {{dmgcrit=[[' + damages[0].roll.replace(/[+-]\d+$/, '') + ']]}}';
       }
     }
     if (damages.length) {

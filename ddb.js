@@ -176,6 +176,17 @@ function loadPopupPref() {
 }
 loadPopupPref();
 
+async function clearOverrides() {
+  try {
+    if (browser.storage.session) {
+      const all = await browser.storage.session.get(null);
+      const keys = Object.keys(all).filter((k) => k.indexOf('b20i-ovr|') === 0 || k.indexOf('b20i-desc-ovr|') === 0);
+      if (keys.length) await browser.storage.session.remove(keys);
+    }
+  } catch (e) {}
+  if (window.__b20iOvr) window.__b20iOvr = {};
+}
+
 function injectToggle() {
   if (document.getElementById('b20i-popup-toggle')) return;
   const h1 = document.querySelector('h1');
@@ -199,6 +210,7 @@ function injectToggle() {
   cb.addEventListener('change', () => {
     popupsEnabled = cb.checked;
     paint();
+    if (!popupsEnabled) clearOverrides();
     try {
       if (browser.storage.session) browser.storage.session.set({ 'b20i-popups': popupsEnabled });
     } catch (e) {}

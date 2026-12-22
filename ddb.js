@@ -41,7 +41,7 @@ function injectButtons() {
     if (!p) return;
     const name = strong.textContent.replace(/[.\s]+$/, '').trim();
     const clone = p.cloneNode(true);
-    clone.querySelectorAll(ROLL_BTN_SEL + ', .b20i-desc-btn').forEach((n) => n.remove());
+    clone.querySelectorAll(ROLL_BTN_SEL + ', .b20i-desc-wrap, .b20i-desc-btn, .b20i-atk-btn').forEach((n) => n.remove());
     const desc = clone.innerHTML.trim();
     if (!name || !desc || name.length > 80) return;
     if (!/[A-Za-z]/.test(name)) return;

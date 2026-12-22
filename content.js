@@ -78,6 +78,18 @@ function descToMarkdown(html) {
 
 let npcNames = [];
 let posting = false;
+let use5eAttack = false;
+
+browser.storage.sync.get({ npcNames: [], use5eAttack: false }).then((cfg) => {
+  npcNames = cfg.npcNames || [];
+  use5eAttack = !!cfg.use5eAttack;
+});
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === 'sync') {
+    if (changes.npcNames) npcNames = changes.npcNames.newValue || [];
+    if (changes.use5eAttack) use5eAttack = !!changes.use5eAttack.newValue;
+  }
+});
 
 function isNpcData(d) {
   if (d.isMonster) return true;
@@ -155,9 +167,18 @@ browser.runtime.onMessage.addListener((msg) => {
       const adv = String(d.adv || 'normal');
       const advLabel = adv === 'adv' ? ' (advantage)' : adv === 'dis' ? ' (disadvantage)' : '';
       const dice = adv === 'adv' ? '2d20kh1' : adv === 'dis' ? '2d20kl1' : '1d20';
-      text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
-        '}} {{rname=' + escapeTemplate(name + advLabel) + '}} {{mod=' + escapeTemplate(bonus) +
-        '}} {{r1=[[' + dice + 'cs' + crit + 'cf1' + sign + digits + modSuffix + ']]}} {{attack=1}} {{normal=1}}';
+      const atkRoll = '[[' + dice + 'cs' + crit + 'cf1' + sign + digits + modSuffix + ']]';
+      if (use5eAttack) {
+        text = '&{template:5eAttack} {{name=' + escapeTemplate(name + advLabel) +
+          '}} {{subtags=' + escapeTemplate(monster) + '}} {{attack=' + atkRoll + '}} {{attackadv=' + atkRoll + '}}';
+        if (damages.length) {
+          text += ' {{damage=[[' + damages[0].roll + ']]}} {{dmgcrit=[[' + damages[0].roll.replace(/[+-]\d+$/, '') + ']]}}';
+        }
+      } else {
+        text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
+          '}} {{rname=' + escapeTemplate(name + advLabel) + '}} {{mod=' + escapeTemplate(bonus) +
+          '}} {{r1=' + atkRoll + '}} {{attack=1}} {{normal=1}}';
+      }
     }
     if (damages.length) {
       const dmgList = damages.map((x, i) => {

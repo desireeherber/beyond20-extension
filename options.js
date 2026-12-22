@@ -1,14 +1,16 @@
 const textarea = document.getElementById('npcNames');
 const saveButton = document.getElementById('save');
 const status = document.getElementById('status');
+const use5eAttack = document.getElementById('use5eAttack');
 
-browser.storage.sync.get({ npcNames: [] }).then((cfg) => {
+browser.storage.sync.get({ npcNames: [], use5eAttack: false }).then((cfg) => {
   textarea.value = (cfg.npcNames || []).join('\n');
+  use5eAttack.checked = !!cfg.use5eAttack;
 });
 
 saveButton.addEventListener('click', () => {
   const npcNames = textarea.value.split('\n').map(s => s.trim()).filter(Boolean);
-  browser.storage.sync.set({ npcNames }).then(() => {
+  browser.storage.sync.set({ npcNames, use5eAttack: use5eAttack.checked }).then(() => {
     status.textContent = 'Saved.';
     setTimeout(() => { status.textContent = ''; }, 2000);
   });

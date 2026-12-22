@@ -102,6 +102,10 @@ function postPlainChat(text) {
   return true;
 }
 
+function postChat(text, whisper) {
+  return postPlainChat(whisper ? '/w gm ' + text : text);
+}
+
 browser.runtime.onMessage.addListener((msg) => {
   if (!msg || typeof msg !== 'object') return;
   if (msg.cmd === 'dumpLogs') {
@@ -131,9 +135,11 @@ browser.runtime.onMessage.addListener((msg) => {
       const digits = bonus.replace(/^[+-]/, '');
       const sign = bonus.charAt(0) === '-' ? '-' : '+';
       const crit = String(d.crit || '20');
+      const adv = String(d.adv || 'normal');
+      const dice = adv === 'adv' ? '2d20kh1' : adv === 'dis' ? '2d20kl1' : '1d20';
       text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
         '}} {{rname=' + escapeTemplate(name) + '}} {{mod=' + escapeTemplate(bonus) +
-        '}} {{r1=[[1d20cs' + crit + 'cf1' + sign + digits + modSuffix + ']]}} {{attack=1}} {{normal=1}}';
+        '}} {{r1=[[' + dice + 'cs' + crit + 'cf1' + sign + digits + modSuffix + ']]}} {{attack=1}} {{normal=1}}';
     }
     if (damages.length) {
       const dmgList = damages.map((x, i) => {
@@ -148,14 +154,14 @@ browser.runtime.onMessage.addListener((msg) => {
     log('posting attack roll: ' + text);
     setTimeout(() => {
       posting = true;
-      const ok = postPlainChat(text);
+      const ok = postChat(text, d.whisper);
       if (ok && !d.saveDc && damages.length) {
         const critDice = damages.map((x) => ({ roll: x.roll.replace(/[+-]\d+$/, ''), type: x.type }));
         let critMsg = '&{template:dmg} {{damage=1}} {{desc=Crit extra damage}} {{dmg1flag=1}} {{dmg1=[[' + critDice[0].roll + ']]}} {{dmg1type=' + critDice[0].type + '}}';
         if (critDice[1]) {
           critMsg += ' {{dmg2flag=1}} {{dmg2=[[' + critDice[1].roll + ']]}} {{dmg2type=' + critDice[1].type + '}}';
         }
-        setTimeout(() => { postPlainChat(critMsg); }, 400);
+        setTimeout(() => { postChat(critMsg, d.whisper); }, 400);
       }
       posting = false;
       log('attack post result: ' + ok);
@@ -178,7 +184,7 @@ browser.runtime.onMessage.addListener((msg) => {
       log('posting NPC description for ' + d.name);
       setTimeout(() => {
         posting = true;
-        const ok = postPlainChat(text);
+        const ok = postChat(text, d.whisper);
         posting = false;
         log('description post result: ' + ok + ' text: ' + text.slice(0, 200));
       }, 300);

@@ -61,6 +61,8 @@ function openRollDialog(opts) {
       if (saved.damages) opts.damages = saved.damages;
     if (saved.extraMod) opts.extraMod = saved.extraMod;
     if (saved.crit) opts.crit = saved.crit;
+    if (saved.adv) opts.adv = saved.adv;
+    if (saved.whisper) opts.whisper = saved.whisper;
     }
     renderDialog(opts, key);
   });
@@ -82,6 +84,7 @@ function renderDialog(opts, key) {
       html += '<option value="' + i + '"' + (String(i) === normBonus ? ' selected' : '') + '>' + (i >= 0 ? '+' : '') + i + '</option>';
     }
     html += '</select> Extra mod: <input id="b20i-extramod" value="' + (opts.extraMod || '') + '" placeholder="e.g. 1d4 or -2" style="width:80px;background:#000;color:#eee;border:1px solid #666;"> Crit threshold: <input id="b20i-crit" type="number" value="' + (opts.crit || 20) + '" style="width:55px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    html += '<div style="margin-bottom:8px;">Roll: <select id="b20i-adv"><option value="normal"' + (!opts.adv || opts.adv === 'normal' ? ' selected' : '') + '>Normal</option><option value="adv"' + (opts.adv === 'adv' ? ' selected' : '') + '>Advantage</option><option value="dis"' + (opts.adv === 'dis' ? ' selected' : '') + '>Disadvantage</option></select> <label><input type="checkbox" id="b20i-whisper"' + (opts.whisper ? ' checked' : '') + '> Whisper to GM</label></div>';
   }
   if (opts.saveDc) {
     html += '<div style="margin-bottom:8px;">Save: ' + opts.saveAttr + ' DC <input id="b20i-dc" type="number" value="' + opts.saveDc + '" style="width:70px;background:#000;color:#eee;border:1px solid #666;"> Extra mod: <input id="b20i-extramod" value="' + (opts.extraMod || '') + '" placeholder="e.g. 1d4" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
@@ -101,17 +104,19 @@ function renderDialog(opts, key) {
     const dc = ov.querySelector('#b20i-dc') ? ov.querySelector('#b20i-dc').value : null;
     const extraMod = (ov.querySelector('#b20i-extramod') || {}).value || '';
     const crit = (ov.querySelector('#b20i-crit') || {}).value || '20';
+    const adv = (ov.querySelector('#b20i-adv') || {}).value || 'normal';
+    const whisper = !!(ov.querySelector('#b20i-whisper') || {}).checked;
     const damages = opts.damages.map((d, i) => ({
       roll: (ov.querySelector('.b20i-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
       type: (ov.querySelector('.b20i-dmg-type[data-i="' + i + '"]') || {}).value || d.type
     }));
-    saveOverrides(key, { bonus: bonus, saveAttr: opts.saveAttr, saveDc: dc, damages: damages, extraMod: extraMod, crit: crit });
+    saveOverrides(key, { bonus: bonus, saveAttr: opts.saveAttr, saveDc: dc, damages: damages, extraMod: extraMod, crit: crit, adv: adv, whisper: whisper });
     ov.remove();
-    postAttackToRoll20(opts.name, bonus, opts.saveAttr, dc, damages, extraMod, crit);
+    postAttackToRoll20(opts.name, bonus, opts.saveAttr, dc, damages, extraMod, crit, adv, whisper);
   });
 }
 
-function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, crit) {
+function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, crit, adv, whisper) {
   const monster = (document.querySelector('h1') || {}).textContent || '';
   browser.runtime.sendMessage({
     cmd: 'npcAttack',
@@ -124,6 +129,8 @@ function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, cr
       damages: damages || [],
       extraMod: extraMod || '',
       crit: crit || '20',
+      adv: adv || 'normal',
+      whisper: !!whisper,
       postNow: true
     }
   }).catch(() => {});
@@ -167,6 +174,7 @@ function openDescDialog(name, descHtml) {
         html += '<div style="margin-bottom:4px;"><input class="b20i-dmg-roll" data-i="' + i + '" value="' + d.roll + '" style="width:90px;background:#000;color:#eee;border:1px solid #666;"> <input class="b20i-dmg-type" data-i="' + i + '" value="' + d.type + '" style="width:110px;background:#000;color:#eee;border:1px solid #666;"></div>';
       });
     }
+    html += '<div style="margin-bottom:8px;"><label><input type="checkbox" id="b20i-whisper"' + (o.whisper ? ' checked' : '') + '> Whisper to GM</label></div>';
     html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-send" style="background:#2b6cb0;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Send to Roll20</button></div>';
     box.innerHTML = html;
     ov.appendChild(box);
@@ -177,6 +185,7 @@ function openDescDialog(name, descHtml) {
       const bonus = ov.querySelector('#b20i-bonus') ? ov.querySelector('#b20i-bonus').value : (o.bonus || null);
       const dc = ov.querySelector('#b20i-dc') ? ov.querySelector('#b20i-dc').value : null;
       const crit = ov.querySelector('#b20i-crit') ? ov.querySelector('#b20i-crit').value : (o.crit || '20');
+      const whisper = !!(ov.querySelector('#b20i-whisper') || {}).checked;
       const dmg = damages.map((d, i) => ({
         roll: (ov.querySelector('.b20i-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
         type: (ov.querySelector('.b20i-dmg-type[data-i="' + i + '"]') || {}).value || d.type

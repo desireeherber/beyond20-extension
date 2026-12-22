@@ -171,12 +171,11 @@ browser.runtime.onMessage.addListener((msg) => {
       if (adv === 'adv') rollFields = ' {{r1=' + atkRoll + '}} {{r2=' + atkRoll + '}} {{advantage=1}}';
       else if (adv === 'dis') rollFields = ' {{r1=' + atkRoll + '}} {{r2=' + atkRoll + '}} {{disadvantage=1}}';
       else rollFields = ' {{r1=' + atkRoll + '}} {{normal=1}} {{r2=' + atkRoll + '}}';
-      text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
-        '}} {{rname=' + escapeTemplate(name + advLabel) + '}} {{mod=' + escapeTemplate(bonus) + '}}' +
-        rollFields + ' {{attack=1}}';
+      text = '&{template:npcaction} {{attack=1}} {{name=' + escapeTemplate(monster) +
+        '}} {{rname=' + escapeTemplate(name + advLabel) + '}}' + rollFields;
       const descText = descToMarkdown(String(d.description || ''));
       if (descText) {
-        text += ' {{desc=' + escapeTemplate(descText) + '}}';
+        text += ' {{description=' + escapeTemplate(descText) + '}}';
       }
       if (damages.length) {
         text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}} {{crit1=[[' + damages[0].roll.replace(/[+-]\d+$/, '') + ']]}}';

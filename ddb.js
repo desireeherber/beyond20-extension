@@ -39,9 +39,10 @@ function openRollDialog(opts) {
   box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:320px;font:14px sans-serif;border:2px solid #c0392b;';
   let html = '<div style="font-weight:bold;font-size:16px;margin-bottom:10px;">' + opts.title + '</div>';
   if (opts.bonus !== null && opts.bonus !== undefined) {
+    const normBonus = String(opts.bonus).replace(/^\+/, '');
     html += '<div style="margin-bottom:8px;">To-Hit-Bonus: <select id="b20i-bonus">';
     for (let i = -5; i <= 30; i++) {
-      html += '<option value="' + i + '"' + (String(i) === String(opts.bonus) ? ' selected' : '') + '>' + (i >= 0 ? '+' : '') + i + '</option>';
+      html += '<option value="' + i + '"' + (String(i) === normBonus ? ' selected' : '') + '>' + (i >= 0 ? '+' : '') + i + '</option>';
     }
     html += '</select></div>';
   }

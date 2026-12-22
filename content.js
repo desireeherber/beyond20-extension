@@ -156,16 +156,33 @@ browser.runtime.onMessage.addListener((msg) => {
     setTimeout(() => {
       posting = true;
       const ok = postChat(text, d.whisper);
-      if (ok && !d.saveDc && damages.length) {
-        const critDice = damages.map((x) => ({ roll: x.roll.replace(/[+-]\d+$/, ''), type: x.type }));
-        let critMsg = '&{template:dmg} {{damage=1}} {{desc=Crit extra damage}} {{dmg1flag=1}} {{dmg1=[[' + critDice[0].roll + ']]}} {{dmg1type=' + critDice[0].type + '}}';
-        if (critDice[1]) {
-          critMsg += ' {{dmg2flag=1}} {{dmg2=[[' + critDice[1].roll + ']]}} {{dmg2type=' + critDice[1].type + '}}';
-        }
-        setTimeout(() => { postChat(critMsg, d.whisper); }, 400);
-      }
       posting = false;
       log('attack post result: ' + ok);
+      if (ok && !d.saveDc && damages.length) {
+        const critNum = Number(crit) || 20;
+        let tries = 20;
+        const iv = setInterval(() => {
+          const results = document.querySelectorAll('.inlinerollresult');
+          const last = results[results.length - 1];
+          const val = last ? parseInt(last.textContent, 10) : NaN;
+          if (!isNaN(val) || --tries <= 0) {
+            clearInterval(iv);
+            if (!isNaN(val) && val >= critNum) {
+              const critDice = damages.map((x) => ({ roll: x.roll.replace(/[+-]\d+$/, ''), type: x.type }));
+              let critMsg = '&{template:dmg} {{damage=1}} {{desc=Crit extra damage}} {{dmg1flag=1}} {{dmg1=[[' + critDice[0].roll + ']]}} {{dmg1type=' + critDice[0].type + '}}';
+              if (critDice[1]) {
+                critMsg += ' {{dmg2flag=1}} {{dmg2=[[' + critDice[1].roll + ']]}} {{dmg2type=' + critDice[1].type + '}}';
+              }
+              posting = true;
+              postChat(critMsg, d.whisper);
+              posting = false;
+              log('crit threshold reached (' + val + ' >= ' + critNum + '), posted crit damage');
+            } else {
+              log('no crit (' + val + ' < ' + critNum + '), skipping crit damage');
+            }
+          }
+        }, 300);
+      }
     }, 300);
     return Promise.resolve(true);
   }

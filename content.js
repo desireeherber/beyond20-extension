@@ -154,19 +154,21 @@ browser.runtime.onMessage.addListener((msg) => {
       const crit = String(d.crit || '20');
       const adv = String(d.adv || 'normal');
       const advLabel = adv === 'adv' ? ' (advantage)' : adv === 'dis' ? ' (disadvantage)' : '';
-      const critLabel = ' (crit ' + crit + '+)';
-      const dice = '1d20cs' + crit + 'cf1' + sign + digits + modSuffix;
-      let rollProps = ' {{r1=[[' + dice + ']]}}';
-      if (adv === 'adv') rollProps += ' {{r2=[[' + dice + ']]}} {{advantage=1}}';
-      else if (adv === 'dis') rollProps += ' {{r2=[[' + dice + ']]}} {{disadvantage=1}}';
-      else rollProps += ' {{normal=1}}';
-      text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
-        '}} {{rname=' + escapeTemplate(name + advLabel + critLabel) + '}} {{mod=' + escapeTemplate(bonus) +
-        '}}' + rollProps + ' {{attack=1}}';
+      const dice = adv === 'adv' ? '2d20kh1' : adv === 'dis' ? '2d20kl1' : '1d20';
+      text = '**' + name + advLabel + '**' + (monster ? ' *(' + monster + ')*' : '') +
+        ' [[ ' + dice + 'cs' + crit + 'cf1' + sign + digits + modSuffix + ' ]] Attack';
+      if (damages.length) {
+        const dmgList = damages.map((x) => ({ roll: x.roll, type: x.type }));
+        let dmgMsg = '&{template:dmg} {{damage=1}} {{desc=' + escapeTemplate(name + advLabel) + '}} {{dmg1flag=1}} {{dmg1=[[' + dmgList[0].roll + ']]}} {{dmg1type=' + dmgList[0].type + '}}';
+        if (dmgList[1]) {
+          dmgMsg += ' {{dmg2flag=1}} {{dmg2=[[' + dmgList[1].roll + ']]}} {{dmg2type=' + dmgList[1].type + '}}';
+        }
+        text = text + '\n' + dmgMsg;
+      }
     }
-    if (damages.length) {
+    if (damages.length && d.saveDc) {
       const dmgList = damages.map((x, i) => {
-        const roll = (i === 0 && d.saveDc && modSuffix) ? x.roll + modSuffix : x.roll;
+        const roll = (i === 0 && modSuffix) ? x.roll + modSuffix : x.roll;
         return { roll: roll, type: x.type };
       });
       text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + dmgList[0].roll + ']]}} {{dmg1type=' + dmgList[0].type + '}}';

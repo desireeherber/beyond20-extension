@@ -139,9 +139,13 @@ browser.runtime.onMessage.addListener((msg) => {
     const modSuffix = extraMod ? (extraMod.charAt(0) === '-' ? extraMod : '+' + extraMod) : '';
     let text;
     if (d.saveDc) {
-      text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
-        '}} {{rname=' + escapeTemplate(name) + '}} {{save=1}} {{saveattr=' + escapeTemplate(String(d.saveAttr || '')) +
+      text = '&{template:dmg} {{rname=' + escapeTemplate(name) + '}} {{charname=' + escapeTemplate(monster) +
+        '}} {{save=1}} {{saveattr=' + escapeTemplate(String(d.saveAttr || '')) +
         '}} {{savedc=' + escapeTemplate(String(d.saveDc)) + '}}';
+      const descText = descToMarkdown(String(d.description || ''));
+      if (descText) {
+        text += ' {{desc=' + escapeTemplate(descText) + '}}';
+      }
     } else {
       const bonus = String(d.bonus || '+0');
       const digits = bonus.replace(/^[+-]/, '');
@@ -169,9 +173,9 @@ browser.runtime.onMessage.addListener((msg) => {
     }
     if (damages.length && d.saveDc) {
       const dmgList = damages.map((x) => ({ roll: x.roll, type: x.type }));
-      text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + dmgList[0].roll + ']]}} {{dmg1type=' + dmgList[0].type + '}}';
+      text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + dmgList[0].roll + ']]}} {{dmg1type=' + dmgList[0].type + '}} {{crit1=[[' + dmgList[0].roll.replace(/[+-]\d+$/, '') + ']]}}';
       if (dmgList[1]) {
-        text += ' {{dmg2flag=1}} {{dmg2=[[' + dmgList[1].roll + ']]}} {{dmg2type=' + dmgList[1].type + '}}';
+        text += ' {{dmg2flag=1}} {{dmg2=[[' + dmgList[1].roll + ']]}} {{dmg2type=' + dmgList[1].type + '}} {{crit2=[[' + dmgList[1].roll.replace(/[+-]\d+$/, '') + ']]}}';
       }
     }
     log('posting attack roll: ' + text);

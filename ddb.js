@@ -157,6 +157,48 @@ function openDescDialog(name, descHtml) {
   });
 }
 
+let popupsEnabled = true;
+
+function loadPopupPref() {
+  try {
+    if (browser.storage.session) {
+      browser.storage.session.get('b20i-popups').then((r) => {
+        if (r['b20i-popups'] !== undefined) popupsEnabled = !!r['b20i-popups'];
+      });
+    }
+  } catch (e) {}
+}
+loadPopupPref();
+
+function injectToggle() {
+  if (document.getElementById('b20i-popup-toggle')) return;
+  const h1 = document.querySelector('h1');
+  if (!h1 || !h1.parentNode) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'b20i-popup-toggle';
+  wrap.style.cssText = 'margin:0 0 6px 0;font:12px sans-serif;color:#333;display:flex;align-items:center;gap:6px;';
+  wrap.innerHTML = 'Popup-Anpassungen: <label style="position:relative;display:inline-block;width:34px;height:18px;">' +
+    '<input type="checkbox" id="b20i-popup-cb" style="opacity:0;width:0;height:0;">' +
+    '<span style="position:absolute;inset:0;background:#999;border-radius:18px;transition:.2s;"></span></label>';
+  h1.parentNode.insertBefore(wrap, h1);
+  const cb = wrap.querySelector('#b20i-popup-cb');
+  const knob = wrap.querySelector('span');
+  const paint = () => {
+    cb.checked = popupsEnabled;
+    knob.style.background = popupsEnabled ? '#2b6cb0' : '#999';
+    knob.style.setProperty('--x', popupsEnabled ? '16px' : '0px');
+    knob.style.boxShadow = popupsEnabled ? '16px 0 0 0 #fff inset' : '0 0 0 0 #fff inset';
+  };
+  paint();
+  cb.addEventListener('change', () => {
+    popupsEnabled = cb.checked;
+    paint();
+    try {
+      if (browser.storage.session) browser.storage.session.set({ 'b20i-popups': popupsEnabled });
+    } catch (e) {}
+  });
+}
+
 function injectButtons() {
   const stat = document.querySelector('.mon-stat-block') || document.querySelector('[class*="mon-stat-block"]') || document.body;
   stat.querySelectorAll('strong').forEach((strong) => {
@@ -211,6 +253,10 @@ function injectButtons() {
         ev.preventDefault();
         ev.stopPropagation();
         const damages = parseDamageParts(hitIdx >= 0 ? plain.slice(hitIdx) : plain);
+        if (!popupsEnabled) {
+          postAttackToRoll20(name, atk ? atk[2] : null, save ? save[1] : null, save ? save[2] : null, damages);
+          return;
+        }
         openRollDialog({
           title: name,
           name: name,

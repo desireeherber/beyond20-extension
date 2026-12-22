@@ -168,15 +168,15 @@ browser.runtime.onMessage.addListener((msg) => {
       const advLabel = adv === 'adv' ? ' (advantage)' : adv === 'dis' ? ' (disadvantage)' : '';
       const dice = adv === 'adv' ? '2d20kh1' : adv === 'dis' ? '2d20kl1' : '1d20';
       const atkRoll = '[[' + dice + 'cs' + crit + 'cf1' + sign + digits + modSuffix + ']]';
-      text = '&{template:atkdmg} {{charname=' + escapeTemplate(monster) +
-        '}} {{rname=' + escapeTemplate(name + advLabel) + '}} {{mod=' + escapeTemplate(bonus) +
-        '}} {{r1=' + atkRoll + '}} {{attack=1}} {{normal=1}}';
+      let rollFields = ' {{r1=' + atkRoll + '}}';
+      if (adv === 'adv' || adv === 'dis') rollFields += ' {{always=1}} {{r2=' + atkRoll + '}}';
+      else rollFields += ' {{normal=1}}';
+      text = '&{template:npcaction} {{attack=1}} {{name=' + escapeTemplate(monster) +
+        '}} {{rname=' + escapeTemplate(name + advLabel) + '}}' + rollFields;
       if (damages.length) {
-        text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}}';
-        text += ' {{crit1=[[' + damages[0].roll.replace(/[+-]\d+$/, '') + ']]}}';
+        text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}} {{crit1=[[' + damages[0].roll.replace(/[+-]\d+$/, '') + ']]}}';
         if (damages[1]) {
-          text += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}}';
-          text += ' {{crit2=[[' + damages[1].roll.replace(/[+-]\d+$/, '') + ']]}}';
+          text += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}} {{crit2=[[' + damages[1].roll.replace(/[+-]\d+$/, '') + ']]}}';
         }
       }
     }

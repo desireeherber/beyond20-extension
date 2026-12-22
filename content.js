@@ -42,7 +42,7 @@ function parseAttackBonus(desc) {
 
 function parseDamage(desc) {
   const out = [];
-  const re = /(\d+d\d+(?:\s*[+-]\s*\d+)?)\s+([A-Za-z]+)\s+damage/gi;
+  const re = /(\d+d\d+(?:\s*[+-]\s*\d+)?)\)?\s*([A-Za-z]+)\s+damage/gi;
   let m;
   while ((m = re.exec(String(desc)))) {
     out.push({ roll: m[1].replace(/\s+/g, ''), type: m[2] });

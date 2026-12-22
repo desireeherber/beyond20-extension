@@ -186,6 +186,7 @@ browser.runtime.onMessage.addListener((msg) => {
       }
     }
     if (damages.length && d.saveDc) {
+      const dmgList = damages.map((x) => ({ roll: x.roll, type: x.type }));
       text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + dmgList[0].roll + ']]}} {{dmg1type=' + dmgList[0].type + '}}';
       if (dmgList[1]) {
         text += ' {{dmg2flag=1}} {{dmg2=[[' + dmgList[1].roll + ']]}} {{dmg2type=' + dmgList[1].type + '}}';

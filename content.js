@@ -80,6 +80,18 @@ function hookDamageButton(text) {
   }, 300);
 }
 
+function parseAttackInfo(desc) {
+  const m = String(desc).match(/(Melee|Ranged)\s+(Weapon|Spell)\s+Attack:\*?\s*\**\s*([+-]?\d+)/i);
+  if (!m) return null;
+  const nameM = String(desc).match(/\*\*\*([^*]+?)\s*\.\s*\*\*\*/);
+  return {
+    name: nameM ? nameM[1].trim() : null,
+    range: m[1],
+    type: m[2],
+    bonus: m[3]
+  };
+}
+
 function buildChatText(name, monster, desc) {
   return '&{template:traits} {{name=' + escapeTemplate(name || '') +
     '}} {{source=' + escapeTemplate(monster) +
@@ -126,13 +138,38 @@ browser.runtime.onMessage.addListener((msg) => {
     downloadLogs();
     return Promise.resolve(true);
   }
+  if (msg.cmd === 'npcAttack') {
+    const d = msg.data || {};
+    const bonus = String(d.bonus || '+0').replace(/^[+-]/, '');
+    const sign = String(d.bonus || '+0').charAt(0) === '-' ? '-' : '+';
+    const name = stripHtml(d.name || 'Attack');
+    const monster = stripHtml(d.characterName || '');
+    let text = '**' + name + '**' + (monster ? ' *(' + monster + ')*' : '') + ' [[1d20' + sign + bonus + ']] Attack';
+    const damages = parseDamage(String(d.damageText || ''));
+    if (damages.length) {
+      text += '\nDamage: ' + damages.map((x) => '[[' + x.roll + ']] ' + x.type).join(', ');
+    }
+    log('posting attack roll: ' + text);
+    setTimeout(() => {
+      posting = true;
+      const ok = postPlainChat(text);
+      posting = false;
+      log('attack post result: ' + ok);
+    }, 300);
+    return Promise.resolve(true);
+  }
   if (msg.cmd === 'npcDescription') {
     const d = msg.data || {};
     log('roll info received:', d);
     if (isNpcData(d) && stripHtml(d.description || '')) {
       const monster = stripHtml(d.characterName || '');
       let desc = descToMarkdown(d.description || '');
+      const atk = parseAttackInfo(desc);
       desc = desc.replace(/#[\s\S]*?#/g, '').replace(/\n{2,}/g, '\n').trim();
+      if (atk) {
+        const label = (atk.name ? atk.name + ' — ' : '') + atk.range + ' ' + atk.type + ' Attack: ' + atk.bonus;
+        desc = label + '\n' + desc;
+      }
       const entryName = stripHtml(d.name || '');
       if (entryName) {
         const esc = entryName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

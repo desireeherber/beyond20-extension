@@ -19,6 +19,20 @@ function postDescriptionToRoll20(name, description) {
 
 const ROLL_BTN_SEL = '.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20-custom-roll-button, .ct-beyond20-spell-icon, .ct-beyond20-custom-roll';
 
+function postAttackToRoll20(name, bonus, damageText) {
+  const monster = (document.querySelector('h1') || {}).textContent || '';
+  browser.runtime.sendMessage({
+    cmd: 'npcAttack',
+    data: {
+      name: name,
+      characterName: monster.trim(),
+      bonus: bonus,
+      damageText: damageText,
+      postNow: true
+    }
+  }).catch(() => {});
+}
+
 function injectButtons() {
   const stat = document.querySelector('.mon-stat-block') || document.querySelector('[class*="mon-stat-block"]') || document.body;
   stat.querySelectorAll('strong').forEach((strong) => {
@@ -57,6 +71,24 @@ function injectButtons() {
     const wrap = document.createElement('div');
     wrap.className = 'b20i-desc-wrap';
     wrap.appendChild(b);
+    const plain = p.textContent || '';
+    const atk = plain.match(/(Melee|Ranged)\s+(Weapon|Spell)\s+Attack:.*?\*?\s*([+-]?\d+)/i);
+    if (atk) {
+      const bonus = atk[3];
+      const hitIdx = plain.search(/Hit:/i);
+      const dmgText = hitIdx >= 0 ? plain.slice(hitIdx) : '';
+      const rb = document.createElement('button');
+      rb.className = 'b20i-atk-btn';
+      rb.textContent = '';
+      rb.title = 'Angriffswurf: ' + name + ' ' + bonus;
+      rb.style.cssText = 'display:inline-block;width:14px;height:14px;margin:0 0 2px 4px;cursor:pointer;background:none;border:2px solid #c0392b;border-radius:3px;padding:0;vertical-align:middle;';
+      rb.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        postAttackToRoll20(name, bonus, dmgText);
+      });
+      wrap.appendChild(rb);
+    }
     const host = anchor.parentNode || strong.parentNode;
     host.insertBefore(wrap, anchor);
   });

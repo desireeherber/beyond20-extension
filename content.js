@@ -138,15 +138,7 @@ browser.runtime.onMessage.addListener((msg) => {
     const extraMod = String(d.extraMod || '').trim().replace(/(\d+d\d+)/g, '$1cs0cf0');
     const modSuffix = extraMod ? (extraMod.charAt(0) === '-' ? extraMod : '+' + extraMod) : '';
     let text;
-    if (d.saveDc) {
-      text = '&{template:dmg} {{rname=' + escapeTemplate(name) + '}} {{charname=' + escapeTemplate(monster) +
-        '}} {{save=1}} {{saveattr=' + escapeTemplate(String(d.saveAttr || '')) +
-        '}} {{savedc=' + escapeTemplate(String(d.saveDc)) + '}}';
-      const descText = descToMarkdown(String(d.description || ''));
-      if (descText) {
-        text += ' {{desc=' + escapeTemplate(descText) + '}}';
-      }
-    } else {
+    if (d.bonus) {
       const bonus = String(d.bonus || '+0');
       const digits = bonus.replace(/^[+-]/, '');
       const sign = bonus.charAt(0) === '-' ? '-' : '+';
@@ -169,6 +161,26 @@ browser.runtime.onMessage.addListener((msg) => {
         if (damages[1]) {
           text += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}} {{crit2=[[' + damages[1].roll.replace(/[+-]\d+$/, '') + ']]}}';
         }
+      }
+    } else if (d.saveDc) {
+      text = '&{template:dmg} {{rname=' + escapeTemplate(name) + '}} {{charname=' + escapeTemplate(monster) +
+        '}} {{save=1}} {{saveattr=' + escapeTemplate(String(d.saveAttr || '')) +
+        '}} {{savedc=' + escapeTemplate(String(d.saveDc)) + '}}';
+      const descText = descToMarkdown(String(d.description || ''));
+      if (descText) {
+        text += ' {{desc=' + escapeTemplate(descText) + '}}';
+      }
+    } else {
+      text = '&{template:spell} {{charname=' + escapeTemplate(monster) + '}} {{name=' + escapeTemplate(name) + '}}';
+      if (d.level) text += ' {{level=' + escapeTemplate(String(d.level)) + '}}';
+      if (d.school) text += ' {{school=' + escapeTemplate(String(d.school)) + '}}';
+      if (d.castingTime) text += ' {{castingtime=' + escapeTemplate(String(d.castingTime)) + '}}';
+      if (d.range) text += ' {{range=' + escapeTemplate(String(d.range)) + '}}';
+      if (d.components) text += ' {{components=' + escapeTemplate(String(d.components)) + '}}';
+      if (d.duration) text += ' {{duration=' + escapeTemplate(String(d.duration)) + '}}';
+      const descText = descToMarkdown(String(d.description || ''));
+      if (descText) {
+        text += ' {{desc=' + escapeTemplate(descText) + '}}';
       }
     }
     if (damages.length && d.saveDc) {

@@ -448,51 +448,68 @@ function injectSpellButton(popup, spell) {
 }
 
 function openSpellDialog(spell) {
-  const old = document.getElementById('b20i-spell-dialog');
-  if (old) old.remove();
-  const ov = document.createElement('div');
-  ov.id = 'b20i-spell-dialog';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
-  const box = document.createElement('div');
-  box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:340px;max-width:480px;font:14px sans-serif;border:2px solid #2b6cb0;';
-  let html = '<div style="font-weight:bold;font-size:16px;margin-bottom:4px;">' + spell.name + '</div>';
-  html += '<div style="color:#aaa;margin-bottom:10px;font-size:12px;">' + [spell.level, spell.school, spell.castingTime, spell.range, spell.duration].filter(Boolean).join(' · ') + '</div>';
-  if (spell.level && !/cantrip/i.test(spell.level)) {
-    html += '<div style="margin-bottom:8px;">Cast at level: <select id="b20i-spl-level">';
-    for (let l = 0; l <= 9; l++) {
-      const label = l === 0 ? 'Cantrip' : l + (l === 1 ? 'st' : l === 2 ? 'nd' : l === 3 ? 'rd' : 'th');
-      const base = parseInt(spell.level) || 0;
-      html += '<option value="' + l + '"' + (l === base ? ' selected' : '') + '>' + label + '</option>';
+  const key = storeKey('spell:' + spell.name);
+  loadOverrides(key).then((saved) => {
+    const s = saved || {};
+    const old = document.getElementById('b20i-spell-dialog');
+    if (old) old.remove();
+    const ov = document.createElement('div');
+    ov.id = 'b20i-spell-dialog';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:360px;max-width:480px;font:14px sans-serif;border:2px solid #2b6cb0;';
+    const meta = [spell.level, spell.school, spell.castingTime, spell.range, spell.duration].filter(Boolean).join(' · ');
+    let html = '<div style="font-weight:bold;font-size:16px;margin-bottom:4px;">' + spell.name + '</div>';
+    if (meta) html += '<div style="color:#aaa;margin-bottom:10px;font-size:12px;">' + meta + '</div>';
+    const baseLevel = parseInt(spell.level) || 0;
+    if (spell.level && !/cantrip/i.test(spell.level)) {
+      const cur = s.level !== undefined ? s.level : baseLevel;
+      html += '<div style="margin-bottom:8px;">Cast at level: <select id="b20i-spl-level">';
+      for (let l = 0; l <= 9; l++) {
+        const label = l === 0 ? 'Cantrip' : l + (l === 1 ? 'st' : l === 2 ? 'nd' : l === 3 ? 'rd' : 'th');
+        html += '<option value="' + l + '"' + (l === cur ? ' selected' : '') + '>' + label + '</option>';
+      }
+      html += '</select></div>';
     }
-    html += '</select></div>';
-  }
-  if (spell.saveAttr) {
-    html += '<div style="margin-bottom:8px;">Save: ' + spell.saveAttr + ' DC <input id="b20i-spl-dc" type="number" value="15" style="width:70px;background:#000;color:#eee;border:1px solid #666;"></div>';
-  }
-  if (spell.damages.length) {
-    html += '<div style="margin-bottom:8px;">Damage:</div>';
-    spell.damages.forEach((d, i) => {
-      html += '<div style="margin-bottom:4px;"><input class="b20i-spl-dmg-roll" data-i="' + i + '" value="' + d.roll + '" style="width:90px;background:#000;color:#eee;border:1px solid #666;"> <input class="b20i-spl-dmg-type" data-i="' + i + '" value="' + d.type + '" style="width:110px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    html += '<div style="margin-bottom:8px;">Spell attack modifier: <input id="b20i-spl-atkmod" type="number" value="' + (s.atkMod !== undefined ? s.atkMod : '') + '" placeholder="e.g. 8" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Attack roll bonus: <input id="b20i-spl-atkbonus" value="' + (s.atkBonus || '') + '" placeholder="e.g. 1d4 or +2" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    html += '<div style="margin-bottom:8px;">Save: ' + (spell.saveAttr || '') + ' DC <input id="b20i-spl-dc" type="number" value="' + (s.saveDc || '') + '" placeholder="e.g. 17" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Damage bonus: <input id="b20i-spl-dmgbonus" value="' + (s.dmgBonus || '') + '" placeholder="e.g. 1d6" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    const dmgs = (s.damages && s.damages.length ? s.damages : spell.damages);
+    if (dmgs.length) {
+      html += '<div style="margin-bottom:8px;">Damage:</div>';
+      dmgs.forEach((d, i) => {
+        html += '<div style="margin-bottom:4px;"><input class="b20i-spl-dmg-roll" data-i="' + i + '" value="' + d.roll + '" style="width:90px;background:#000;color:#eee;border:1px solid #666;"> <input class="b20i-spl-dmg-type" data-i="' + i + '" value="' + d.type + '" style="width:110px;background:#000;color:#eee;border:1px solid #666;"></div>';
+      });
+    }
+    html += '<div style="margin-bottom:8px;">Roll: <select id="b20i-spl-adv"><option value="normal"' + (s.adv === 'normal' || !s.adv ? ' selected' : '') + '>Normal</option><option value="adv"' + (s.adv === 'adv' ? ' selected' : '') + '>Advantage</option><option value="dis"' + (s.adv === 'dis' ? ' selected' : '') + '>Disadvantage</option></select> <label><input type="checkbox" id="b20i-spl-whisper"' + (s.whisper ? ' checked' : '') + '> Whisper to GM</label></div>';
+    html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-spl-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-spl-send" style="background:#2b6cb0;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Send to Roll20</button></div>';
+    box.innerHTML = html;
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+    ov.querySelector('#b20i-spl-cancel').addEventListener('click', () => ov.remove());
+    ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+    ov.querySelector('#b20i-spl-send').addEventListener('click', () => {
+      const levelEl = ov.querySelector('#b20i-spl-level');
+      const atkMod = (ov.querySelector('#b20i-spl-atkmod') || {}).value || null;
+      const atkBonus = (ov.querySelector('#b20i-spl-atkbonus') || {}).value || '';
+      const dc = (ov.querySelector('#b20i-spl-dc') || {}).value || null;
+      const dmgBonus = (ov.querySelector('#b20i-spl-dmgbonus') || {}).value || '';
+      const adv = (ov.querySelector('#b20i-spl-adv') || {}).value || 'normal';
+      const whisper = !!(ov.querySelector('#b20i-spl-whisper') || {}).checked;
+      const damages = dmgs.map((d, i) => ({
+        roll: (ov.querySelector('.b20i-spl-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
+        type: (ov.querySelector('.b20i-spl-dmg-type[data-i="' + i + '"]') || {}).value || d.type
+      }));
+      if (dmgBonus) {
+        const b = dmgBonus.trim();
+        damages.forEach((d) => { d.roll = d.roll + (b.charAt(0) === '-' ? b : '+' + b); });
+      }
+      saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper });
+      ov.remove();
+      const totalAtk = atkMod !== null && atkMod !== '' ? (Number(atkMod) + (parseInt(atkBonus) || 0)) : null;
+      const bonusStr = totalAtk !== null ? (totalAtk >= 0 ? '+' + totalAtk : String(totalAtk)) : null;
+      postAttackToRoll20(spell.name, bonusStr, spell.saveAttr || null, dc, damages, atkBonus && atkMod ? atkBonus : '', '20', adv, whisper, spell.description,
+        { level: levelEl ? levelEl.options[levelEl.selectedIndex].text : spell.level, school: spell.school, castingTime: spell.castingTime, range: spell.range, components: spell.components, duration: spell.duration });
     });
-  }
-  html += '<div style="margin-bottom:8px;">Roll: <select id="b20i-spl-adv"><option value="normal">Normal</option><option value="adv">Advantage</option><option value="dis">Disadvantage</option></select> <label><input type="checkbox" id="b20i-spl-whisper"> Whisper to GM</label></div>';
-  html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-spl-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-spl-send" style="background:#2b6cb0;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Send to Roll20</button></div>';
-  box.innerHTML = html;
-  ov.appendChild(box);
-  document.body.appendChild(ov);
-  ov.querySelector('#b20i-spl-cancel').addEventListener('click', () => ov.remove());
-  ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
-  ov.querySelector('#b20i-spl-send').addEventListener('click', () => {
-    const dc = (ov.querySelector('#b20i-spl-dc') || {}).value || null;
-    const adv = (ov.querySelector('#b20i-spl-adv') || {}).value || 'normal';
-    const whisper = !!(ov.querySelector('#b20i-spl-whisper') || {}).checked;
-    const damages = spell.damages.map((d, i) => ({
-      roll: (ov.querySelector('.b20i-spl-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
-      type: (ov.querySelector('.b20i-spl-dmg-type[data-i="' + i + '"]') || {}).value || d.type
-    }));
-    ov.remove();
-    postAttackToRoll20(spell.name, null, spell.saveAttr || null, dc, damages, '', '20', adv, whisper, spell.description,
-      { level: spell.level, school: spell.school, castingTime: spell.castingTime, range: spell.range, components: spell.components, duration: spell.duration });
   });
 }
 
@@ -503,16 +520,40 @@ const spellObserver = new MutationObserver((muts) => {
       const candidates = [n, ...(n.querySelectorAll ? Array.from(n.querySelectorAll('[class*="tooltip"], [class*="popup"], [role="tooltip"], [class*="details"]')) : [])];
       for (const c of candidates) {
         const spell = parseSpellPopup(c);
-        if (spell) injectSpellButton(c, spell);
+        if (spell) {
+          window.__b20iSpells = window.__b20iSpells || {};
+          window.__b20iSpells[norm(spell.name)] = spell;
+        }
       }
     });
   }
 });
 spellObserver.observe(document.documentElement, { childList: true, subtree: true });
 
-const btnObserver = new MutationObserver(() => { injectButtons(); injectToggle(); });
+function injectSpellButtons() {
+  document.querySelectorAll('a[href*="/spells/"]').forEach((a) => {
+    if (a.dataset.b20iSpellDone) return;
+    const name = (a.textContent || '').trim();
+    if (!name || name.length > 60) return;
+    a.dataset.b20iSpellDone = '1';
+    const b = document.createElement('button');
+    b.className = 'b20i-spell-cast';
+    b.textContent = '⚡';
+    b.title = 'Cast "' + name + '" via B2R20MR';
+    b.style.cssText = 'margin-left:4px;cursor:pointer;background:#c0392b;color:#fff;border:none;border-radius:3px;padding:0 5px;font-size:11px;vertical-align:middle;';
+    b.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const spell = (window.__b20iSpells && window.__b20iSpells[norm(name)]) || { name: name, damages: [], description: '' };
+      openSpellDialog(spell);
+    });
+    a.parentNode.insertBefore(b, a.nextSibling);
+  });
+}
+
+const btnObserver = new MutationObserver(() => { injectButtons(); injectToggle(); injectSpellButtons(); });
 btnObserver.observe(document.documentElement, { childList: true, subtree: true });
-setInterval(() => { injectButtons(); injectToggle(); }, 1000);
+setInterval(() => { injectButtons(); injectToggle(); injectSpellButtons(); }, 1000);
 
 console.log('[B20I] ddb listener loaded on ' + location.href);
 

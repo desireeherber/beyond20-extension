@@ -146,7 +146,7 @@ function renderDialog(opts, key) {
   });
 }
 
-function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, crit, adv, whisper, description) {
+function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, crit, adv, whisper, description, spellMeta) {
   const monster = (document.querySelector('h1') || {}).textContent || '';
   browser.runtime.sendMessage({
     cmd: 'npcAttack',
@@ -162,6 +162,12 @@ function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, cr
       adv: adv || 'normal',
       whisper: !!whisper,
       description: description || '',
+      level: (spellMeta && spellMeta.level) || '',
+      school: (spellMeta && spellMeta.school) || '',
+      castingTime: (spellMeta && spellMeta.castingTime) || '',
+      range: (spellMeta && spellMeta.range) || '',
+      components: (spellMeta && spellMeta.components) || '',
+      duration: (spellMeta && spellMeta.duration) || '',
       postNow: true
     }
   }).catch(() => {});
@@ -485,7 +491,8 @@ function openSpellDialog(spell) {
       type: (ov.querySelector('.b20i-spl-dmg-type[data-i="' + i + '"]') || {}).value || d.type
     }));
     ov.remove();
-    postAttackToRoll20(spell.name, null, spell.saveAttr || null, dc, damages, '', '20', adv, whisper, spell.description);
+    postAttackToRoll20(spell.name, null, spell.saveAttr || null, dc, damages, '', '20', adv, whisper, spell.description,
+      { level: spell.level, school: spell.school, castingTime: spell.castingTime, range: spell.range, components: spell.components, duration: spell.duration });
   });
 }
 

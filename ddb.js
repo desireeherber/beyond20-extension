@@ -167,8 +167,7 @@ function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, cr
   }).catch(() => {});
 }
 
-function openDescDialog(name, descHtml) {
-  const key = storeKey(name);
+function openDescDialog(name, descHtml) {  const key = storeKey(name);
   const plain = stripHtml(descHtml);
   const dcMatch = plain.match(/DC\s*(\d+)/i);
   const atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
@@ -393,6 +392,116 @@ function injectButtons() {
     host.insertBefore(wrap, anchor);
   });
 }
+
+function parseSpellPopup(el) {
+  const text = stripHtml(el.innerHTML);
+  if (!/Casting Time/i.test(text) || !/Components/i.test(text)) return null;
+  const header = el.querySelector('h1, h2, h3, [class*="name"], [class*="title"]');
+  const name = stripHtml(header ? header.innerHTML : (el.querySelector('[class*="spell"]') || {}).textContent || '').trim() || 'Spell';
+  const grab = (label) => {
+    const m = text.match(new RegExp(label + '\\s*[:.]?\\s*([^\\n]+)', 'i'));
+    return m ? m[1].trim() : '';
+  };
+  const levelMatch = text.match(/(\d+(?:st|nd|rd|th))[-\s]*(?:level)?|Cantrip/i);
+  const level = levelMatch ? levelMatch[0].trim() : '';
+  const saveMatch = text.match(/(\w+)\s*(?:Saving Throw|Save)/i);
+  const saveAttr = saveMatch ? saveMatch[1] : '';
+  const descEl = el.querySelector('[class*="description"], [class*="body"], [class*="content"]');
+  const description = stripHtml((descEl || el).innerHTML);
+  const damages = parseDamageParts(description);
+  return {
+    name: name,
+    level: level,
+    school: grab('School'),
+    castingTime: grab('Casting Time'),
+    range: grab('Range'),
+    components: grab('Components'),
+    duration: grab('Duration'),
+    saveAttr: saveAttr,
+    damages: damages,
+    description: description,
+    upcast: /At Higher Levels/i.test(text)
+  };
+}
+
+function injectSpellButton(popup, spell) {
+  if (popup.querySelector('.b20i-spell-cast')) return;
+  const head = popup.querySelector('h1, h2, h3, [class*="header"], [class*="title"]') || popup.firstElementChild;
+  if (!head) return;
+  const b = document.createElement('button');
+  b.className = 'b20i-spell-cast';
+  b.textContent = '⚡';
+  b.title = 'Cast "' + spell.name + '" via B2R20MR (Roll20)';
+  b.style.cssText = 'margin-left:8px;cursor:pointer;background:#c0392b;color:#fff;border:none;border-radius:4px;padding:2px 8px;font-size:12px;vertical-align:middle;';
+  b.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    openSpellDialog(spell);
+  });
+  head.appendChild(b);
+}
+
+function openSpellDialog(spell) {
+  const old = document.getElementById('b20i-spell-dialog');
+  if (old) old.remove();
+  const ov = document.createElement('div');
+  ov.id = 'b20i-spell-dialog';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:340px;max-width:480px;font:14px sans-serif;border:2px solid #2b6cb0;';
+  let html = '<div style="font-weight:bold;font-size:16px;margin-bottom:4px;">' + spell.name + '</div>';
+  html += '<div style="color:#aaa;margin-bottom:10px;font-size:12px;">' + [spell.level, spell.school, spell.castingTime, spell.range, spell.duration].filter(Boolean).join(' · ') + '</div>';
+  if (spell.level && !/cantrip/i.test(spell.level)) {
+    html += '<div style="margin-bottom:8px;">Cast at level: <select id="b20i-spl-level">';
+    for (let l = 0; l <= 9; l++) {
+      const label = l === 0 ? 'Cantrip' : l + (l === 1 ? 'st' : l === 2 ? 'nd' : l === 3 ? 'rd' : 'th');
+      const base = parseInt(spell.level) || 0;
+      html += '<option value="' + l + '"' + (l === base ? ' selected' : '') + '>' + label + '</option>';
+    }
+    html += '</select></div>';
+  }
+  if (spell.saveAttr) {
+    html += '<div style="margin-bottom:8px;">Save: ' + spell.saveAttr + ' DC <input id="b20i-spl-dc" type="number" value="15" style="width:70px;background:#000;color:#eee;border:1px solid #666;"></div>';
+  }
+  if (spell.damages.length) {
+    html += '<div style="margin-bottom:8px;">Damage:</div>';
+    spell.damages.forEach((d, i) => {
+      html += '<div style="margin-bottom:4px;"><input class="b20i-spl-dmg-roll" data-i="' + i + '" value="' + d.roll + '" style="width:90px;background:#000;color:#eee;border:1px solid #666;"> <input class="b20i-spl-dmg-type" data-i="' + i + '" value="' + d.type + '" style="width:110px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    });
+  }
+  html += '<div style="margin-bottom:8px;">Roll: <select id="b20i-spl-adv"><option value="normal">Normal</option><option value="adv">Advantage</option><option value="dis">Disadvantage</option></select> <label><input type="checkbox" id="b20i-spl-whisper"> Whisper to GM</label></div>';
+  html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-spl-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-spl-send" style="background:#2b6cb0;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Send to Roll20</button></div>';
+  box.innerHTML = html;
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  ov.querySelector('#b20i-spl-cancel').addEventListener('click', () => ov.remove());
+  ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+  ov.querySelector('#b20i-spl-send').addEventListener('click', () => {
+    const dc = (ov.querySelector('#b20i-spl-dc') || {}).value || null;
+    const adv = (ov.querySelector('#b20i-spl-adv') || {}).value || 'normal';
+    const whisper = !!(ov.querySelector('#b20i-spl-whisper') || {}).checked;
+    const damages = spell.damages.map((d, i) => ({
+      roll: (ov.querySelector('.b20i-spl-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
+      type: (ov.querySelector('.b20i-spl-dmg-type[data-i="' + i + '"]') || {}).value || d.type
+    }));
+    ov.remove();
+    postAttackToRoll20(spell.name, null, spell.saveAttr || null, dc, damages, '', '20', adv, whisper, spell.description);
+  });
+}
+
+const spellObserver = new MutationObserver((muts) => {
+  for (const m of muts) {
+    m.addedNodes.forEach((n) => {
+      if (n.nodeType !== 1) return;
+      const candidates = [n, ...(n.querySelectorAll ? Array.from(n.querySelectorAll('[class*="tooltip"], [class*="popup"], [role="tooltip"], [class*="details"]')) : [])];
+      for (const c of candidates) {
+        const spell = parseSpellPopup(c);
+        if (spell) injectSpellButton(c, spell);
+      }
+    });
+  }
+});
+spellObserver.observe(document.documentElement, { childList: true, subtree: true });
 
 const btnObserver = new MutationObserver(() => { injectButtons(); injectToggle(); });
 btnObserver.observe(document.documentElement, { childList: true, subtree: true });

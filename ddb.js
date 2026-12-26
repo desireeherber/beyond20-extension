@@ -527,6 +527,9 @@ const spellObserver = new MutationObserver((muts) => {
         if (spell) {
           window.__b20iSpells = window.__b20iSpells || {};
           window.__b20iSpells[norm(spell.name)] = spell;
+          window.__b20iHovered = window.__b20iHovered || {};
+          window.__b20iHovered[norm(spell.name)] = true;
+          injectSpellButtons();
         }
       }
     });

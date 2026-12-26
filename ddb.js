@@ -271,6 +271,7 @@ function loadPopupPref() {
     if (browser.storage.session) {
       browser.storage.session.get('b20i-popups').then((r) => {
         if (r['b20i-popups'] !== undefined) popupsEnabled = !!r['b20i-popups'];
+      if (r['b20i-extra-hidden'] !== undefined) extraSpellsHidden = !!r['b20i-extra-hidden'];
       });
     }
   } catch (e) {}
@@ -634,8 +635,8 @@ function injectSpellPageButton() {
   if (!h1) return;
   const b = document.createElement('button');
   b.className = 'b20i-save-spell';
-  b.textContent = '💾 Save for NPC';
-  b.title = 'Save this spell to the NPC spell library';
+  b.textContent = 'Save info';
+  b.title = 'Save spell info for NPC import';
   b.style.cssText = 'margin-left:8px;cursor:pointer;background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;font-size:12px;vertical-align:middle;';
   b.addEventListener('click', async (ev) => {
     ev.preventDefault();
@@ -644,13 +645,51 @@ function injectSpellPageButton() {
     if (!spell.name || spell.name === 'Spell') return;
     await saveSpellToLibrary(spell);
     b.textContent = '✓ saved';
-    setTimeout(() => { b.textContent = '💾 Save for NPC'; }, 1500);
+    setTimeout(() => { b.textContent = 'Save info'; }, 1500);
   });
   h1.parentNode.insertBefore(b, h1.nextSibling);
 }
 
+async function getCreatureSpells() {
+  const monster = (document.querySelector('h1') || {}).textContent || '';
+  try {
+    const r = await browser.storage.sync.get({ ['b20i-cspells|' + monster.trim()]: [] });
+    return r['b20i-cspells|' + monster.trim()] || [];
+  } catch (e) { return (window.__b20iCSpells || []); }
+}
+
+async function setCreatureSpells(list) {
+  const monster = (document.querySelector('h1') || {}).textContent || '';
+  const key = 'b20i-cspells|' + monster.trim();
+  try { await browser.storage.sync.set({ [key]: list }); } catch (e) { window.__b20iCSpells = list; }
+  renderImportedSpells();
+}
+
+function renderImportedSpells() {
+  const panel = document.getElementById('b20i-imported-list');
+  if (!panel) return;
+  getCreatureSpells().then((list) => {
+    panel.innerHTML = '';
+    list.forEach((s) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 0;';
+      const label = document.createElement('span');
+      label.textContent = s.name + (s.level ? ' (' + s.level + ')' : '');
+      label.style.cssText = 'font-size:12px;color:#eee;';
+      const cast = document.createElement('button');
+      cast.textContent = '⚡';
+      cast.title = 'Cast ' + s.name;
+      cast.style.cssText = 'cursor:pointer;background:#c0392b;color:#fff;border:none;border-radius:3px;padding:0 6px;font-size:11px;';
+      cast.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); openSpellDialog(s); });
+      row.appendChild(label);
+      row.appendChild(cast);
+      panel.appendChild(row);
+    });
+  });
+}
+
 function openSpellPicker() {
-  getSavedSpells().then((list) => {
+  Promise.all([getSavedSpells(), getCreatureSpells()]).then(([lib, imported]) => {
     const old = document.getElementById('b20i-spell-picker');
     if (old) old.remove();
     const ov = document.createElement('div');
@@ -658,44 +697,96 @@ function openSpellPicker() {
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
     const box = document.createElement('div');
     box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:320px;max-width:440px;max-height:70vh;overflow:auto;font:14px sans-serif;border:2px solid #2b6cb0;';
-    let html = '<div style="font-weight:bold;margin-bottom:10px;">Add spell to NPC</div>';
-    if (!list.length) html += '<div style="color:#999;">No saved spells yet. Open a spell on dndbeyond.com/spells/… and click "Save for NPC".</div>';
-    list.forEach((s, i) => {
-      html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;border-bottom:1px solid #333;padding-bottom:4px;"><span>' + s.name + (s.level ? ' <span style="color:#888;font-size:12px;">' + s.level + '</span>' : '') + '</span><button class="b20i-pick" data-i="' + i + '" style="background:#c0392b;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;">Cast ⚡</button></div>';
+    let html = '<div style="font-weight:bold;margin-bottom:10px;">Import spell for this creature</div>';
+    if (!lib.length) html += '<div style="color:#999;margin-bottom:8px;">No saved spells yet. Open a spell on dndbeyond.com/spells/… and click "Save info".</div>';
+    lib.forEach((s, i) => {
+      const already = imported.some((x) => norm(x.name) === norm(s.name));
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;border-bottom:1px solid #333;padding-bottom:4px;"><span>' + s.name + (s.level ? ' <span style="color:#888;font-size:12px;">' + s.level + '</span>' : '') + '</span><button class="b20i-pick" data-i="' + i + '"' + (already ? ' disabled style="opacity:.4;"' : ' style="background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;"') + '>' + (already ? '✓ imported' : 'Import') + '</button></div>';
     });
-    html += '<div style="margin-top:10px;text-align:right;"><button id="b20i-pick-close">Close</button></div>';
+    html += '<div style="margin-top:10px;display:flex;justify-content:space-between;"><button id="b20i-pick-clear" style="background:#7a1f1f;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;">Clear imported spells</button><button id="b20i-pick-close">Close</button></div>';
     box.innerHTML = html;
     ov.appendChild(box);
     document.body.appendChild(ov);
     ov.querySelector('#b20i-pick-close').addEventListener('click', () => ov.remove());
     ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+    ov.querySelector('#b20i-pick-clear').addEventListener('click', async () => {
+      if (!confirm('Clear all imported spells for this creature?')) return;
+      await setCreatureSpells([]);
+      ov.remove();
+    });
     ov.querySelectorAll('.b20i-pick').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        const s = list[Number(btn.dataset.i)];
-        ov.remove();
-        openSpellDialog(s);
+        const s = lib[Number(btn.dataset.i)];
+        const cur = await getCreatureSpells();
+        if (!cur.some((x) => norm(x.name) === norm(s.name))) {
+          cur.push(s);
+          await setCreatureSpells(cur);
+        }
+        btn.textContent = '✓ imported';
+        btn.disabled = true;
+        btn.style.opacity = '.4';
       });
     });
   });
 }
 
+let extraSpellsHidden = false;
+
 function injectCreatureSpellMenu() {
   if (location.pathname.indexOf('/monsters/') === -1) return;
-  if (document.querySelector('.b20i-add-spell')) return;
-  const h1 = document.querySelector('h1');
-  if (!h1) return;
+  if (document.getElementById('b20i-extra-spells')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'b20i-extra-spells';
+  wrap.style.cssText = 'position:fixed;top:26px;right:4px;z-index:99998;text-align:right;';
   const b = document.createElement('button');
   b.className = 'b20i-add-spell';
-  b.textContent = '＋ Spell';
-  b.title = 'Cast an additional spell (saved from dndbeyond.com/spells)';
-  b.style.cssText = 'margin-left:8px;cursor:pointer;background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;font-size:12px;vertical-align:middle;';
-  b.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    openSpellPicker();
+  b.textContent = 'Add spell';
+  b.title = 'Import a saved spell for this creature';
+  b.style.cssText = 'cursor:pointer;background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;font-size:12px;';
+  b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); openSpellPicker(); });
+  const list = document.createElement('div');
+  list.id = 'b20i-imported-list';
+  list.style.cssText = 'margin-top:4px;background:rgba(20,20,20,.9);border:1px solid #444;border-radius:4px;padding:4px 6px;min-width:140px;';
+  wrap.appendChild(b);
+  wrap.appendChild(list);
+  (document.body || document.documentElement).appendChild(wrap);
+  renderImportedSpells();
+  applyExtraSpellsVisibility();
+}
+
+function applyExtraSpellsVisibility() {
+  const el = document.getElementById('b20i-extra-spells');
+  if (el) el.style.display = extraSpellsHidden ? 'none' : 'block';
+  const tg = document.getElementById('b20i-extra-toggle');
+  if (tg) {
+    const knob = tg.querySelector('.b20i-knob');
+    if (knob) {
+      knob.style.background = extraSpellsHidden ? '#999' : '#2b6cb0';
+      knob.style.setProperty('--x', extraSpellsHidden ? '0px' : '16px');
+      knob.style.boxShadow = extraSpellsHidden ? '0 0 0 0 #fff inset' : '16px 0 0 0 #fff inset';
+    }
+    const cb = tg.querySelector('input');
+    if (cb) cb.checked = !extraSpellsHidden;
+  }
+}
+
+function injectExtraToggle() {
+  if (document.getElementById('b20i-extra-toggle')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'b20i-extra-toggle';
+  wrap.title = 'Show extra spells (import button + imported list)';
+  wrap.style.cssText = 'position:fixed;bottom:22px;right:4px;z-index:99999;width:32px;height:16px;border-radius:8px;background:#333;cursor:pointer;';
+  wrap.innerHTML = '<input type="checkbox" style="opacity:0;width:0;height:0;" checked><div class="b20i-knob" style="width:16px;height:16px;border-radius:50%;background:#2b6cb0;box-shadow:16px 0 0 0 #fff inset;"></div>';
+  const cb = wrap.querySelector('input');
+  cb.checked = !extraSpellsHidden;
+  wrap.addEventListener('click', (e) => {
+    e.preventDefault();
+    extraSpellsHidden = !extraSpellsHidden;
+    if (browser.storage.session) browser.storage.session.set({ 'b20i-extra-hidden': extraSpellsHidden });
+    applyExtraSpellsVisibility();
   });
-  h1.parentNode.insertBefore(b, h1.nextSibling);
+  (document.body || document.documentElement).appendChild(wrap);
 }
 
 const spellObserver = new MutationObserver(() => {
@@ -751,7 +842,7 @@ document.addEventListener('click', () => {
 
 const btnObserver = new MutationObserver(() => { injectButtons(); injectToggle(); injectSpellButtons(); });
 btnObserver.observe(document.documentElement, { childList: true, subtree: true });
-setInterval(() => { injectButtons(); injectToggle(); injectSpellButtons(); injectSpellPageButton(); injectCreatureSpellMenu(); }, 1000);
+setInterval(() => { injectButtons(); injectToggle(); injectExtraToggle(); injectSpellButtons(); injectSpellPageButton(); injectCreatureSpellMenu(); }, 1000);
 
 console.log('[B20I] ddb listener loaded on ' + location.href);
 

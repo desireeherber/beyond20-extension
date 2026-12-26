@@ -410,10 +410,16 @@ function parseSpellPopup(el) {
   const name = stripHtml(header ? header.innerHTML : '').trim() || 'Spell';
   const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const field = (label) => {
-    const re = new RegExp('^' + label + '\\s*[:\-]?\\s*(.+)$', 'i');
-    for (const l of lines) {
-      const m = l.match(re);
-      if (m) return m[1].trim();
+    const re = new RegExp('^' + label + '\\s*$', 'i');
+    for (let i = 0; i < lines.length; i++) {
+      if (re.test(lines[i])) {
+        const vals = [];
+        for (let j = i + 1; j < lines.length; j++) {
+          if (/^(LEVEL|CASTING TIME|RANGE\/AREA|RANGE|COMPONENTS|DURATION|SCHOOL|ATTACK\/SAVE|DAMAGE\/EFFECT)$/i.test(lines[j])) break;
+          vals.push(lines[j]);
+        }
+        return vals.join(' ').trim();
+      }
     }
     return '';
   };
@@ -426,11 +432,16 @@ function parseSpellPopup(el) {
   const attackSave = field('Attack/Save') || field('Attack');
   const saveMatch = attackSave.match(/(\w+)\s*(?:Saving Throw|Save)/i);
   const saveAttr = saveMatch ? saveMatch[1] : '';
-  const descEl = el.querySelector('[class*="description"], [class*="body"], [class*="content"]');
-  let description = descEl ? stripHtml(descEl.innerHTML) : '';
+  const dmgIdx = lines.findIndex((l) => /^DAMAGE\/EFFECT$/i.test(l));
+  let description = '';
+  if (dmgIdx >= 0) {
+    const body = [];
+    for (let j = dmgIdx + 1; j < lines.length; j++) body.push(lines[j]);
+    description = body.join(' ').trim();
+  }
   if (!description) {
-    const idx = lines.findIndex((l) => /Damage\/Effect/i.test(l));
-    if (idx >= 0) description = lines.slice(idx + 1).join(' ');
+    const descEl = el.querySelector('[class*="description"], [class*="body"], [class*="content"]');
+    if (descEl) description = stripHtml(descEl.innerHTML);
   }
   const damages = parseDamageParts(description);
   return {
@@ -444,7 +455,7 @@ function parseSpellPopup(el) {
     saveAttr: /none/i.test(attackSave) ? '' : saveAttr,
     damages: damages,
     description: description,
-    upcast: /Higher[- ]Level|At Higher Levels/i.test(description)
+    upcast: /Higher[- ]Level|At Higher Levels|Higher-Level/i.test(description)
   };
 }
 

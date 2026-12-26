@@ -760,7 +760,7 @@ function injectCreatureSpellMenu() {
   const wrap = document.createElement('div');
   wrap.id = 'b20i-extra-spells';
   if (homebrew && homebrew.parentNode) {
-    wrap.style.cssText = 'display:inline-block;margin-left:8px;text-align:right;vertical-align:middle;';
+    wrap.style.cssText = 'display:block;margin-top:6px;text-align:right;';
     homebrew.parentNode.insertBefore(wrap, homebrew.nextSibling);
   } else {
     wrap.style.cssText = 'position:fixed;top:64px;right:4px;z-index:99998;text-align:right;';

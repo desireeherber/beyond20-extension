@@ -172,15 +172,15 @@ browser.runtime.onMessage.addListener((msg) => {
       }
     } else {
       text = '&{template:spell} {{charname=' + escapeTemplate(monster) + '}} {{name=' + escapeTemplate(name) + '}}';
-      if (d.level) text += ' {{level=' + escapeTemplate(String(d.level)) + '}}';
-      if (d.school) text += ' {{school=' + escapeTemplate(String(d.school)) + '}}';
+      const lvlSchool = [String(d.level || ''), String(d.school || '')].filter(Boolean).join(' ');
+      if (lvlSchool) text += ' {{level=' + escapeTemplate(lvlSchool) + '}}';
       if (d.castingTime) text += ' {{castingtime=' + escapeTemplate(String(d.castingTime)) + '}}';
       if (d.range) text += ' {{range=' + escapeTemplate(String(d.range)) + '}}';
-      if (d.components) text += ' {{components=' + escapeTemplate(String(d.components)) + '}}';
+      if (d.components) text += ' {{v=1}} {{components=' + escapeTemplate(String(d.components)) + '}}';
       if (d.duration) text += ' {{duration=' + escapeTemplate(String(d.duration)) + '}}';
       const descText = descToMarkdown(String(d.description || ''));
       if (descText) {
-        text += ' {{desc=' + escapeTemplate(descText) + '}}';
+        text += ' {{description=' + escapeTemplate(descText) + '}}';
       }
     }
     if (damages.length && d.saveDc) {

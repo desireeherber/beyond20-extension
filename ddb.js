@@ -404,33 +404,47 @@ function injectButtons() {
 }
 
 function parseSpellPopup(el) {
-  const text = stripHtml(el.innerHTML);
-  if (!/Casting Time/i.test(text) || !/Components/i.test(text)) return null;
+  const raw = el.innerText || stripHtml(el.innerHTML);
+  if (!/Casting Time/i.test(raw) || !/Components/i.test(raw)) return null;
   const header = el.querySelector('h1, h2, h3, [class*="name"], [class*="title"]');
-  const name = stripHtml(header ? header.innerHTML : (el.querySelector('[class*="spell"]') || {}).textContent || '').trim() || 'Spell';
-  const grab = (label) => {
-    const m = text.match(new RegExp(label + '\\s*[:.]?\\s*([^\\n]+)', 'i'));
-    return m ? m[1].trim() : '';
+  const name = stripHtml(header ? header.innerHTML : '').trim() || 'Spell';
+  const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const field = (label) => {
+    const re = new RegExp('^' + label + '\\s*[:\-]?\\s*(.+)$', 'i');
+    for (const l of lines) {
+      const m = l.match(re);
+      if (m) return m[1].trim();
+    }
+    return '';
   };
-  const levelMatch = text.match(/(\d+(?:st|nd|rd|th))[-\s]*(?:level)?|Cantrip/i);
-  const level = levelMatch ? levelMatch[0].trim() : '';
-  const saveMatch = text.match(/(\w+)\s*(?:Saving Throw|Save)/i);
+  const level = field('Level');
+  const castingTime = field('Casting Time');
+  const range = field('Range/Area') || field('Range');
+  const components = field('Components');
+  const duration = field('Duration');
+  const school = field('School');
+  const attackSave = field('Attack/Save') || field('Attack');
+  const saveMatch = attackSave.match(/(\w+)\s*(?:Saving Throw|Save)/i);
   const saveAttr = saveMatch ? saveMatch[1] : '';
   const descEl = el.querySelector('[class*="description"], [class*="body"], [class*="content"]');
-  const description = stripHtml((descEl || el).innerHTML);
+  let description = descEl ? stripHtml(descEl.innerHTML) : '';
+  if (!description) {
+    const idx = lines.findIndex((l) => /Damage\/Effect/i.test(l));
+    if (idx >= 0) description = lines.slice(idx + 1).join(' ');
+  }
   const damages = parseDamageParts(description);
   return {
     name: name,
     level: level,
-    school: grab('School'),
-    castingTime: grab('Casting Time'),
-    range: grab('Range'),
-    components: grab('Components'),
-    duration: grab('Duration'),
-    saveAttr: saveAttr,
+    school: school,
+    castingTime: castingTime,
+    range: range,
+    components: components,
+    duration: duration,
+    saveAttr: /none/i.test(attackSave) ? '' : saveAttr,
     damages: damages,
     description: description,
-    upcast: /At Higher Levels/i.test(text)
+    upcast: /Higher[- ]Level|At Higher Levels/i.test(description)
   };
 }
 

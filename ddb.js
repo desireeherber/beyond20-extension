@@ -544,10 +544,12 @@ function getSpellSaveDC() {
 
 function injectSpellButtons() {
   const cache = window.__b20iSpells || {};
+  const hovered = window.__b20iHovered || {};
   document.querySelectorAll('a[href*="/spells/"]').forEach((a) => {
-    if (a.dataset.b20iSpellDone) return;
     const name = (a.textContent || '').trim();
     if (!name || name.length > 60) return;
+    if (!hovered[norm(name)]) return;
+    if (a.dataset.b20iSpellDone) return;
     if (!cache[norm(name)]) return;
     a.dataset.b20iSpellDone = '1';
     const b = document.createElement('button');
@@ -566,7 +568,8 @@ function injectSpellButtons() {
 }
 
 document.addEventListener('click', () => {
-  document.querySelectorAll('.b20i-spell-cast').forEach((b) => { b.style.display = 'none'; });
+  window.__b20iHovered = {};
+  document.querySelectorAll('.b20i-spell-cast').forEach((b) => b.remove());
   document.querySelectorAll('a[href*="/spells/"]').forEach((a) => { delete a.dataset.b20iSpellDone; });
 }, true);
 

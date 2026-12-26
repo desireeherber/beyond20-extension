@@ -156,6 +156,9 @@ browser.runtime.onMessage.addListener((msg) => {
       if (descText) {
         text += ' {{description=' + escapeTemplate(descText) + '}}';
       }
+      if (d.athigherlevels) {
+        text += ' {{athigherlevels=' + escapeTemplate(descToMarkdown(String(d.athigherlevels))) + '}}';
+      }
       if (damages.length) {
         text += ' {{damage=1}} {{dmg1flag=1}} {{dmg1=[[' + damages[0].roll + ']]}} {{dmg1type=' + damages[0].type + '}} {{crit1=[[' + damages[0].roll.replace(/[+-]\d+$/, '') + ']]}}';
         if (damages[1]) {
@@ -181,6 +184,9 @@ browser.runtime.onMessage.addListener((msg) => {
       const descText = descToMarkdown(String(d.description || ''));
       if (descText) {
         text += ' {{description=' + escapeTemplate(descText) + '}}';
+      }
+      if (d.athigherlevels) {
+        text += ' {{athigherlevels=' + escapeTemplate(descToMarkdown(String(d.athigherlevels))) + '}}';
       }
     }
     if (damages.length && d.saveDc) {

@@ -556,23 +556,18 @@ function openSpellDialog(spell) {
   });
 }
 
-const spellObserver = new MutationObserver((muts) => {
-  for (const m of muts) {
-    m.addedNodes.forEach((n) => {
-      if (n.nodeType !== 1) return;
-      const candidates = [n, ...(n.querySelectorAll ? Array.from(n.querySelectorAll('[class*="tooltip"], [class*="popup"], [role="tooltip"], [class*="details"]')) : [])];
-      for (const c of candidates) {
-        const spell = parseSpellPopup(c);
-        if (spell) {
-          window.__b20iSpells = window.__b20iSpells || {};
-          window.__b20iSpells[norm(spell.name)] = spell;
-          window.__b20iHovered = window.__b20iHovered || {};
-          window.__b20iHovered[norm(spell.name)] = true;
-          injectSpellButtons();
-        }
-      }
-    });
-  }
+const spellObserver = new MutationObserver(() => {
+  const roots = document.querySelectorAll('[class*="tooltip"], [class*="popup"], [role="tooltip"], [class*="details"]');
+  roots.forEach((c) => {
+    const spell = parseSpellPopup(c);
+    if (spell && spell.description) {
+      window.__b20iSpells = window.__b20iSpells || {};
+      window.__b20iSpells[norm(spell.name)] = spell;
+      window.__b20iHovered = window.__b20iHovered || {};
+      window.__b20iHovered[norm(spell.name)] = true;
+      injectSpellButtons();
+    }
+  });
 });
 spellObserver.observe(document.documentElement, { childList: true, subtree: true });
 

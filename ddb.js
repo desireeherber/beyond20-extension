@@ -593,6 +593,18 @@ function parseSpellPage() {
     return '';
   };
   let description = field('DAMAGE/EFFECT');
+  if (!description) {
+    const m = raw.match(/DAMAGE\/EFFECT\s*[:\-]?\s*([\s\S]{40,})/i);
+    if (m) description = m[1].split(/\n{2,}/)[0].trim();
+  }
+  if (!description) {
+    const art = document.querySelector('article, [class*="spell-detail"], [class*="description"]');
+    if (art) description = stripHtml(art.innerHTML);
+  }
+  if (!field('Level')) {
+    const lm = raw.match(/^\s*(Cantrip|\d+(?:st|nd|rd|th)\s*(?:-level)?)/im);
+    if (lm) lines.splice(0, 0, 'LEVEL', lm[1]);
+  }
   let athigher = '';
   const hl = description.match(/((?:At Higher Levels|Using a Higher-Level Spell Slot)\.?[\s\S]*)$/i);
   if (hl) { athigher = hl[1].trim(); description = description.slice(0, hl.index).trim(); }
@@ -600,7 +612,7 @@ function parseSpellPage() {
   const saveMatch = attackSave.match(/(\w+)\s*(?:Saving Throw|Save)/i);
   return {
     name: name,
-    level: field('Level'),
+    level: field('Level') || (lines[1] && lines[0] === 'LEVEL' ? lines[1] : ''),
     school: field('School of Magic') || field('School'),
     castingTime: field('Casting Time'),
     range: field('Range/Area') || field('Range'),
@@ -641,11 +653,18 @@ function injectSpellPageButton() {
   b.addEventListener('click', async (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
-    const spell = parseSpellPage();
-    if (!spell.name || spell.name === 'Spell') return;
-    await saveSpellToLibrary(spell);
-    b.textContent = '✓ saved';
-    setTimeout(() => { b.textContent = 'Save info'; }, 1500);
+    try {
+      const spell = parseSpellPage();
+      console.log('[B20I] parsed spell page:', JSON.stringify(spell).slice(0, 300));
+      if (!spell.name || spell.name === 'Spell' || !spell.description) { alert('Could not parse spell info from this page.'); return; }
+      await saveSpellToLibrary(spell);
+      console.log('[B20I] spell saved:', spell.name);
+      b.textContent = '✓ saved';
+      setTimeout(() => { b.textContent = 'Save info'; }, 1500);
+    } catch (e) {
+      console.error('[B20I] save spell failed', e);
+      alert('Save failed: ' + e.message);
+    }
   });
   h1.parentNode.insertBefore(b, h1.nextSibling);
 }

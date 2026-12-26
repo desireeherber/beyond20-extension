@@ -409,13 +409,21 @@ function parseSpellPopup(el) {
   const header = el.querySelector('h1, h2, h3, [class*="name"], [class*="title"]');
   const name = stripHtml(header ? header.innerHTML : '').trim() || 'Spell';
   const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const LABELS = 'LEVEL|CASTING TIME|RANGE\\/AREA|RANGE|COMPONENTS|DURATION|SCHOOL OF MAGIC|SCHOOL|ATTACK\\/SAVE|DAMAGE\\/EFFECT';
+  const nextLabel = new RegExp('^(' + LABELS + ')\\s*$', 'i');
   const field = (label) => {
-    const re = new RegExp('^' + label + '\\s*$', 'i');
+    const sameLine = new RegExp('^' + label + '\\s*[:\\-]?\\s*(.+)$', 'i');
+    const alone = new RegExp('^' + label + '\\s*$', 'i');
     for (let i = 0; i < lines.length; i++) {
-      if (re.test(lines[i])) {
+      if (nextLabel.test(lines[i]) && !alone.test(lines[i])) {
+        const sl = lines[i].match(sameLine);
+        if (sl && sl[1].trim()) return sl[1].trim();
+        continue;
+      }
+      if (alone.test(lines[i])) {
         const vals = [];
         for (let j = i + 1; j < lines.length; j++) {
-          if (/^(LEVEL|CASTING TIME|RANGE\/AREA|RANGE|COMPONENTS|DURATION|SCHOOL|ATTACK\/SAVE|DAMAGE\/EFFECT)$/i.test(lines[j])) break;
+          if (nextLabel.test(lines[j])) break;
           vals.push(lines[j]);
         }
         return vals.join(' ').trim();
@@ -428,20 +436,22 @@ function parseSpellPopup(el) {
   const range = field('Range/Area') || field('Range');
   const components = field('Components');
   const duration = field('Duration');
-  const school = field('School');
+  const school = field('School of Magic') || field('School');
   const attackSave = field('Attack/Save') || field('Attack');
   const saveMatch = attackSave.match(/(\w+)\s*(?:Saving Throw|Save)/i);
   const saveAttr = saveMatch ? saveMatch[1] : '';
-  const dmgIdx = lines.findIndex((l) => /^DAMAGE\/EFFECT$/i.test(l));
+  const dmgIdx = lines.findIndex((l) => /^DAMAGE\/EFFECT(\s|$)/i.test(l));
   let description = '';
-  if (dmgIdx >= 0) {
+  const descEl = el.querySelector('[class*="description"], [class*="body"], [class*="content"]');
+  if (descEl) description = stripHtml(descEl.innerHTML);
+  if (!description && dmgIdx >= 0) {
     const body = [];
     for (let j = dmgIdx + 1; j < lines.length; j++) body.push(lines[j]);
     description = body.join(' ').trim();
   }
   if (!description) {
-    const descEl = el.querySelector('[class*="description"], [class*="body"], [class*="content"]');
-    if (descEl) description = stripHtml(descEl.innerHTML);
+    const infoIdx = lines.map((l, i) => i).filter((i) => new RegExp('^(' + LABELS + ')', 'i').test(lines[i]));
+    if (infoIdx.length) description = lines.slice(infoIdx[infoIdx.length - 1] + 1).join(' ').trim();
   }
   const damages = parseDamageParts(description);
   return {
@@ -458,6 +468,7 @@ function parseSpellPopup(el) {
     upcast: /Higher[- ]Level|At Higher Levels|Higher-Level/i.test(description)
   };
 }
+
 
 function injectSpellButton(popup, spell) {
   if (popup.querySelector('.b20i-spell-cast')) return;

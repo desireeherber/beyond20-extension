@@ -755,9 +755,16 @@ let extraSpellsHidden = false;
 function injectCreatureSpellMenu() {
   if (location.pathname.indexOf('/monsters/') === -1) return;
   if (document.getElementById('b20i-extra-spells')) return;
+  const homebrew = Array.from(document.querySelectorAll('a, button')).find((el) => /browse homebrew/i.test(el.textContent || ''));
   const wrap = document.createElement('div');
   wrap.id = 'b20i-extra-spells';
-  wrap.style.cssText = 'position:fixed;top:64px;right:4px;z-index:99998;text-align:right;';
+  if (homebrew && homebrew.parentNode) {
+    wrap.style.cssText = 'display:inline-block;margin-left:8px;text-align:right;vertical-align:middle;';
+    homebrew.parentNode.insertBefore(wrap, homebrew.nextSibling);
+  } else {
+    wrap.style.cssText = 'position:fixed;top:64px;right:4px;z-index:99998;text-align:right;';
+    (document.body || document.documentElement).appendChild(wrap);
+  }
   const b = document.createElement('button');
   b.className = 'b20i-add-spell';
   b.textContent = 'Add spell';
@@ -769,7 +776,7 @@ function injectCreatureSpellMenu() {
   list.style.cssText = 'margin-top:4px;background:rgba(20,20,20,.9);border:1px solid #444;border-radius:4px;padding:4px 6px;min-width:140px;';
   wrap.appendChild(b);
   wrap.appendChild(list);
-  (document.body || document.documentElement).appendChild(wrap);
+  if (!homebrew) (document.body || document.documentElement).appendChild(wrap);
   renderImportedSpells();
   applyExtraSpellsVisibility();
 }
@@ -791,11 +798,12 @@ function applyExtraSpellsVisibility() {
 }
 
 function injectExtraToggle() {
+  try {
   if (document.getElementById('b20i-extra-toggle')) return;
   const wrap = document.createElement('div');
   wrap.id = 'b20i-extra-toggle';
   wrap.title = 'Show extra spells (import button + imported list)';
-  wrap.style.cssText = 'position:fixed;bottom:22px;right:4px;z-index:99999;width:32px;height:16px;border-radius:8px;background:#333;cursor:pointer;';
+  wrap.style.cssText = 'position:fixed;bottom:26px;right:4px;z-index:99999;width:32px;height:16px;border-radius:8px;background:#333;cursor:pointer;';
   wrap.innerHTML = '<input type="checkbox" style="opacity:0;width:0;height:0;" checked><div class="b20i-knob" style="width:16px;height:16px;border-radius:50%;background:#2b6cb0;box-shadow:16px 0 0 0 #fff inset;"></div>';
   const cb = wrap.querySelector('input');
   cb.checked = !extraSpellsHidden;
@@ -806,6 +814,7 @@ function injectExtraToggle() {
     applyExtraSpellsVisibility();
   });
   (document.body || document.documentElement).appendChild(wrap);
+  } catch (e) { console.error('[B20I] extra toggle failed', e); }
 }
 
 const spellObserver = new MutationObserver(() => {

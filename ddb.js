@@ -3,7 +3,11 @@ function norm(s) {
 }
 
 function stripHtml(text) {
-  return String(text || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+  let s = String(text || '').replace(/<[^>]*>/g, '');
+  s = s.replace(/&#(\d+);/g, (m, n) => String.fromCharCode(Number(n)));
+  s = s.replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)));
+  s = s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'");
+  return s.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function postDescriptionToRoll20(name, description, whisper) {
@@ -530,11 +534,18 @@ const spellObserver = new MutationObserver((muts) => {
 });
 spellObserver.observe(document.documentElement, { childList: true, subtree: true });
 
+function getSpellSaveDC() {
+  const m = document.body.innerText.match(/Spell Save DC\s*(\d+)/i);
+  return m ? m[1] : '';
+}
+
 function injectSpellButtons() {
+  const cache = window.__b20iSpells || {};
   document.querySelectorAll('a[href*="/spells/"]').forEach((a) => {
     if (a.dataset.b20iSpellDone) return;
     const name = (a.textContent || '').trim();
     if (!name || name.length > 60) return;
+    if (!cache[norm(name)]) return;
     a.dataset.b20iSpellDone = '1';
     const b = document.createElement('button');
     b.className = 'b20i-spell-cast';
@@ -544,12 +555,17 @@ function injectSpellButtons() {
     b.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      const spell = (window.__b20iSpells && window.__b20iSpells[norm(name)]) || { name: name, damages: [], description: '' };
+      const spell = cache[norm(name)] || { name: name, damages: [], description: '' };
       openSpellDialog(spell);
     });
     a.parentNode.insertBefore(b, a.nextSibling);
   });
 }
+
+document.addEventListener('click', () => {
+  document.querySelectorAll('.b20i-spell-cast').forEach((b) => { b.style.display = 'none'; });
+  document.querySelectorAll('a[href*="/spells/"]').forEach((a) => { delete a.dataset.b20iSpellDone; });
+}, true);
 
 const btnObserver = new MutationObserver(() => { injectButtons(); injectToggle(); injectSpellButtons(); });
 btnObserver.observe(document.documentElement, { childList: true, subtree: true });

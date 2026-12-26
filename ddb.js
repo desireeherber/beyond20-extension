@@ -757,7 +757,7 @@ function injectCreatureSpellMenu() {
   if (document.getElementById('b20i-extra-spells')) return;
   const wrap = document.createElement('div');
   wrap.id = 'b20i-extra-spells';
-  wrap.style.cssText = 'position:fixed;top:26px;right:4px;z-index:99998;text-align:right;';
+  wrap.style.cssText = 'position:fixed;top:64px;right:4px;z-index:99998;text-align:right;';
   const b = document.createElement('button');
   b.className = 'b20i-add-spell';
   b.textContent = 'Add spell';

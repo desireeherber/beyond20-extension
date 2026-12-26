@@ -476,7 +476,7 @@ function openSpellDialog(spell) {
       html += '</select></div>';
     }
     html += '<div style="margin-bottom:8px;">Spell attack modifier: <input id="b20i-spl-atkmod" type="number" value="' + (s.atkMod !== undefined ? s.atkMod : '') + '" placeholder="e.g. 8" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Attack roll bonus: <input id="b20i-spl-atkbonus" value="' + (s.atkBonus || '') + '" placeholder="e.g. 1d4 or +2" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
-    html += '<div style="margin-bottom:8px;">Save: ' + (spell.saveAttr || '') + ' DC <input id="b20i-spl-dc" type="number" value="' + (s.saveDc || '') + '" placeholder="e.g. 17" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Damage bonus: <input id="b20i-spl-dmgbonus" value="' + (s.dmgBonus || '') + '" placeholder="e.g. 1d6" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    html += '<div style="margin-bottom:8px;">Save: ' + (spell.saveAttr || '') + ' DC <input id="b20i-spl-dc" type="number" value="' + (s.saveDc || getSpellSaveDC()) + '" placeholder="e.g. 17" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Damage bonus: <input id="b20i-spl-dmgbonus" value="' + (s.dmgBonus || '') + '" placeholder="e.g. 1d6" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
     const dmgs = (s.damages && s.damages.length ? s.damages : spell.damages);
     if (dmgs.length) {
       html += '<div style="margin-bottom:8px;">Damage:</div>';
@@ -577,6 +577,6 @@ console.log('[B20I] ddb listener loaded on ' + location.href);
   const b = document.createElement('div');
   b.id = 'b20i-badge';
   b.textContent = 'B2R20MR';
-  b.style.cssText = 'position:fixed;bottom:4px;right:4px;z-index:99999;background:#060;color:#fff;font:11px sans-serif;padding:2px 6px;border-radius:3px;';
+  b.style.cssText = 'position:fixed;bottom:4px;right:4px;z-index:99999;background:#2b6cb0;color:#fff;font:11px sans-serif;padding:2px 6px;border-radius:3px;';
   (document.body || document.documentElement).appendChild(b);
 })();

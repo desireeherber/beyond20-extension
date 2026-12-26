@@ -180,7 +180,8 @@ browser.runtime.onMessage.addListener((msg) => {
       if (d.duration) text += ' {{duration=' + escapeTemplate(String(d.duration)) + '}}';
       const descText = descToMarkdown(String(d.description || ''));
       if (descText) {
-        text += ' {{desc=' + escapeTemplate(descText) + '}}';
+        const meta = [d.level, d.school, d.castingTime, d.range, d.components, d.duration].filter(Boolean).map((x) => String(x)).join(' · ');
+        text += ' {{desc=' + escapeTemplate((meta ? meta + '\n\n' : '') + descText) + '}}';
       }
     }
     if (damages.length && d.saveDc) {
@@ -245,6 +246,6 @@ browser.storage.onChanged.addListener((changes, area) => {
   const b = document.createElement('div');
   b.id = 'b20i-badge';
   b.textContent = 'B2R20MR';
-  b.style.cssText = 'position:fixed;bottom:4px;right:4px;z-index:99999;background:#060;color:#fff;font:11px sans-serif;padding:2px 6px;border-radius:3px;';
+  b.style.cssText = 'position:fixed;bottom:4px;right:4px;z-index:99999;background:#2b6cb0;color:#fff;font:11px sans-serif;padding:2px 6px;border-radius:3px;';
   (document.body || document.documentElement).appendChild(b);
 })();

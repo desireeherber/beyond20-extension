@@ -497,14 +497,14 @@ function openSpellDialog(spell) {
       const levelEl = ov.querySelector('#b20i-spl-level');
       const atkMod = (ov.querySelector('#b20i-spl-atkmod') || {}).value || null;
       const atkBonus = (ov.querySelector('#b20i-spl-atkbonus') || {}).value || '';
-      const dc = (ov.querySelector('#b20i-spl-dc') || {}).value || null;
+      const dc = spell.saveAttr ? ((ov.querySelector('#b20i-spl-dc') || {}).value || null) : null;
       const dmgBonus = (ov.querySelector('#b20i-spl-dmgbonus') || {}).value || '';
       const adv = (ov.querySelector('#b20i-spl-adv') || {}).value || 'normal';
       const whisper = !!(ov.querySelector('#b20i-spl-whisper') || {}).checked;
-      const damages = dmgs.map((d, i) => ({
+      const damages = spell.damages.length ? dmgs.map((d, i) => ({
         roll: (ov.querySelector('.b20i-spl-dmg-roll[data-i="' + i + '"]') || {}).value || d.roll,
         type: (ov.querySelector('.b20i-spl-dmg-type[data-i="' + i + '"]') || {}).value || d.type
-      }));
+      })) : [];
       if (dmgBonus) {
         const b = dmgBonus.trim();
         damages.forEach((d) => { d.roll = d.roll + (b.charAt(0) === '-' ? b : '+' + b); });

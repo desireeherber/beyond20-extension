@@ -180,8 +180,7 @@ browser.runtime.onMessage.addListener((msg) => {
       if (d.duration) text += ' {{duration=' + escapeTemplate(String(d.duration)) + '}}';
       const descText = descToMarkdown(String(d.description || ''));
       if (descText) {
-        const meta = [d.level, d.school, d.castingTime, d.range, d.components, d.duration].filter(Boolean).map((x) => String(x)).join(' · ');
-        text += ' {{desc=' + escapeTemplate((meta ? meta + '\n\n' : '') + descText) + '}}';
+        text += ' {{desc=' + escapeTemplate(descText) + '}}';
       }
     }
     if (damages.length && d.saveDc) {

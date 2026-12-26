@@ -476,7 +476,9 @@ function openSpellDialog(spell) {
       html += '</select></div>';
     }
     html += '<div style="margin-bottom:8px;">Spell attack modifier: <input id="b20i-spl-atkmod" type="number" value="' + (s.atkMod !== undefined ? s.atkMod : '') + '" placeholder="e.g. 8" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Attack roll bonus: <input id="b20i-spl-atkbonus" value="' + (s.atkBonus || '') + '" placeholder="e.g. 1d4 or +2" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
-    html += '<div style="margin-bottom:8px;">Save: ' + (spell.saveAttr || '') + ' DC <input id="b20i-spl-dc" type="number" value="' + (s.saveDc || getSpellSaveDC()) + '" placeholder="e.g. 17" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Damage bonus: <input id="b20i-spl-dmgbonus" value="' + (s.dmgBonus || '') + '" placeholder="e.g. 1d6" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    loadOverrides(storeKey('spellDc')).then((cs) => { window.__b20iCreatureDc = (cs && cs.saveDc) || ''; });
+    const dcDefault = s.saveDc || (window.__b20iCreatureDc || '') || getSpellSaveDC();
+    html += '<div style="margin-bottom:8px;">Save: ' + (spell.saveAttr || '') + ' DC <input id="b20i-spl-dc" type="number" value="' + dcDefault + '" placeholder="e.g. 17" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Damage bonus: <input id="b20i-spl-dmgbonus" value="' + (s.dmgBonus || '') + '" placeholder="e.g. 1d6" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
     const dmgs = (s.damages && s.damages.length ? s.damages : spell.damages);
     if (dmgs.length) {
       html += '<div style="margin-bottom:8px;">Damage:</div>';
@@ -508,6 +510,7 @@ function openSpellDialog(spell) {
         damages.forEach((d) => { d.roll = d.roll + (b.charAt(0) === '-' ? b : '+' + b); });
       }
       saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper });
+      if (dc) saveOverrides(storeKey('spellDc'), { saveDc: dc });
       ov.remove();
       const totalAtk = atkMod !== null && atkMod !== '' ? (Number(atkMod) + (parseInt(atkBonus) || 0)) : null;
       const bonusStr = totalAtk !== null ? (totalAtk >= 0 ? '+' + totalAtk : String(totalAtk)) : null;

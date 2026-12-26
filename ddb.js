@@ -753,6 +753,7 @@ function openSpellPicker() {
 let extraSpellsHidden = false;
 
 function injectCreatureSpellMenu() {
+  try {
   if (location.pathname.indexOf('/monsters/') === -1) return;
   if (document.getElementById('b20i-extra-spells')) return;
   const homebrew = Array.from(document.querySelectorAll('a, button')).find((el) => /browse homebrew/i.test(el.textContent || ''));
@@ -779,6 +780,8 @@ function injectCreatureSpellMenu() {
   if (!homebrew) (document.body || document.documentElement).appendChild(wrap);
   renderImportedSpells();
   applyExtraSpellsVisibility();
+  console.log('[B20I] extra-spells panel injected, homebrew anchor:', !!homebrew);
+  } catch (e) { console.error('[B20I] creature spell menu failed', e); }
 }
 
 function applyExtraSpellsVisibility() {
@@ -799,21 +802,29 @@ function applyExtraSpellsVisibility() {
 
 function injectExtraToggle() {
   try {
-  if (document.getElementById('b20i-extra-toggle')) return;
-  const wrap = document.createElement('div');
-  wrap.id = 'b20i-extra-toggle';
-  wrap.title = 'Show extra spells (import button + imported list)';
-  wrap.style.cssText = 'position:fixed;bottom:26px;right:4px;z-index:99999;width:32px;height:16px;border-radius:8px;background:#333;cursor:pointer;';
-  wrap.innerHTML = '<input type="checkbox" style="opacity:0;width:0;height:0;" checked><div class="b20i-knob" style="width:16px;height:16px;border-radius:50%;background:#2b6cb0;box-shadow:16px 0 0 0 #fff inset;"></div>';
-  const cb = wrap.querySelector('input');
-  cb.checked = !extraSpellsHidden;
-  wrap.addEventListener('click', (e) => {
-    e.preventDefault();
-    extraSpellsHidden = !extraSpellsHidden;
-    if (browser.storage.session) browser.storage.session.set({ 'b20i-extra-hidden': extraSpellsHidden });
+    if (document.getElementById('b20i-extra-toggle')) return;
+    const anchor = document.getElementById('b20i-popup-toggle');
+    if (!anchor) return;
+    const wrap = document.createElement('span');
+    wrap.id = 'b20i-extra-toggle';
+    wrap.title = 'Show extra spells (import button + imported list)';
+    wrap.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-left:14px;';
+    wrap.innerHTML = 'Extra spells: <label style="position:relative;display:inline-block;width:34px;height:18px;">' +
+      '<input type="checkbox" style="opacity:0;width:0;height:0;">' +
+      '<span class="b20i-knob" style="position:absolute;inset:0;background:#2b6cb0;border-radius:18px;box-shadow:16px 0 0 0 #fff inset;transition:.2s;"></span></label>';
+    anchor.appendChild(wrap);
+    const cb = wrap.querySelector('input');
+    const knob = wrap.querySelector('.b20i-knob');
+    cb.checked = !extraSpellsHidden;
+    wrap.querySelector('label').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      extraSpellsHidden = !extraSpellsHidden;
+      cb.checked = !extraSpellsHidden;
+      try { if (browser.storage.session) browser.storage.session.set({ 'b20i-extra-hidden': extraSpellsHidden }); } catch (err) {}
+      applyExtraSpellsVisibility();
+    });
     applyExtraSpellsVisibility();
-  });
-  (document.body || document.documentElement).appendChild(wrap);
   } catch (e) { console.error('[B20I] extra toggle failed', e); }
 }
 

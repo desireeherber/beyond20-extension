@@ -735,8 +735,18 @@ function renderImportedSpells() {
       cast.title = 'Cast ' + s.name;
       cast.style.cssText = 'cursor:pointer;background:#c0392b;color:#fff;border:none;border-radius:3px;padding:0 6px;font-size:11px;';
       cast.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); openSpellDialog(s); });
+      const copy = document.createElement('button');
+      copy.textContent = '📋';
+      copy.title = 'Copy parsed spell data';
+      copy.style.cssText = 'cursor:pointer;background:#444;color:#fff;border:none;border-radius:3px;padding:0 6px;font-size:11px;margin-left:4px;';
+      copy.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        navigator.clipboard.writeText(JSON.stringify(s, null, 2)).then(() => { copy.textContent = '✓'; setTimeout(() => { copy.textContent = '📋'; }, 1200); });
+      });
       row.appendChild(label);
       row.appendChild(cast);
+      row.appendChild(copy);
       panel.appendChild(row);
     });
   });
@@ -755,7 +765,7 @@ function openSpellPicker() {
     if (!lib.length) html += '<div style="color:#999;margin-bottom:8px;">No saved spells yet. Open a spell on dndbeyond.com/spells/… and click "Save info".</div>';
     lib.forEach((s, i) => {
       const already = imported.some((x) => norm(x.name) === norm(s.name));
-      html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;border-bottom:1px solid #333;padding-bottom:4px;"><span>' + s.name + (s.level ? ' <span style="color:#888;font-size:12px;">' + s.level + '</span>' : '') + '</span><button class="b20i-pick" data-i="' + i + '"' + (already ? ' disabled style="opacity:.4;"' : ' style="background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;"') + '>' + (already ? '✓ imported' : 'Import') + '</button></div>';
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;border-bottom:1px solid #333;padding-bottom:4px;"><span>' + s.name + (s.level ? ' <span style="color:#888;font-size:12px;">' + s.level + '</span>' : '') + '</span><span><button class="b20i-copy" data-i="' + i + '" title="Copy parsed spell data" style="background:#444;color:#fff;border:none;border-radius:4px;padding:2px 6px;cursor:pointer;margin-right:4px;">📋</button><button class="b20i-pick" data-i="' + i + '"' + (already ? ' disabled style="opacity:.4;"' : ' style="background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;"') + '>' + (already ? '✓ imported' : 'Import') + '</button></span></div>';
     });
     html += '<div style="margin-top:10px;display:flex;justify-content:space-between;"><button id="b20i-pick-clear" style="background:#7a1f1f;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;">Clear imported spells</button><button id="b20i-pick-close">Close</button></div>';
     box.innerHTML = html;
@@ -767,6 +777,14 @@ function openSpellPicker() {
       if (!confirm('Clear all imported spells for this creature?')) return;
       await setCreatureSpells([]);
       ov.remove();
+    });
+    ov.querySelectorAll('.b20i-copy').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const s = lib[Number(btn.dataset.i)];
+        const txt = JSON.stringify(s, null, 2);
+        navigator.clipboard.writeText(txt).then(() => { btn.textContent = '✓'; setTimeout(() => { btn.textContent = '📋'; }, 1200); });
+      });
     });
     ov.querySelectorAll('.b20i-pick').forEach((btn) => {
       btn.addEventListener('click', async (e) => {

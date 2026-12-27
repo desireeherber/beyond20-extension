@@ -166,6 +166,7 @@ function postAttackToRoll20(name, bonus, saveAttr, saveDc, damages, extraMod, cr
       adv: adv || 'normal',
       whisper: !!whisper,
       description: description || '',
+      attackType: (spellMeta && spellMeta.attackType) || (saveAttr ? 'save' : (bonus ? 'attack' : 'none')),
       level: (spellMeta && spellMeta.level) || '',
       school: (spellMeta && spellMeta.school) || '',
       castingTime: (spellMeta && spellMeta.castingTime) || '',
@@ -522,7 +523,7 @@ function openSpellDialog(spell) {
       }
       html += '</select></div>';
     }
-    html += '<div style="margin-bottom:8px;">Spell attack modifier: <input id="b20i-spl-atkmod" type="number" value="' + (s.atkMod !== undefined ? s.atkMod : '') + '" placeholder="e.g. 8" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Attack roll bonus: <input id="b20i-spl-atkbonus" value="' + (s.atkBonus || '') + '" placeholder="e.g. 1d4 or +2" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
+    html += '<div style="margin-bottom:8px;">Spell attack modifier: <input id="b20i-spl-atkmod" type="number" value="' + (s.atkMod !== undefined ? s.atkMod : (spell.attackType === 'attack' || /attack/i.test(spell.description || '') ? getSpellAttackMod() : '')) + '" placeholder="e.g. 8" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Attack roll bonus: <input id="b20i-spl-atkbonus" value="' + (s.atkBonus || '') + '" placeholder="e.g. 1d4 or +2" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
     loadOverrides(storeKey('spellDc')).then((cs) => { window.__b20iCreatureDc = (cs && cs.saveDc) || ''; });
     const dcDefault = s.saveDc || (window.__b20iCreatureDc || '') || getSpellSaveDC();
     html += '<div style="margin-bottom:8px;">Save: ' + (spell.saveAttr || '') + ' DC <input id="b20i-spl-dc" type="number" value="' + dcDefault + '" placeholder="e.g. 17" style="width:60px;background:#000;color:#eee;border:1px solid #666;"> Damage bonus: <input id="b20i-spl-dmgbonus" value="' + (s.dmgBonus || '') + '" placeholder="e.g. 1d6" style="width:80px;background:#000;color:#eee;border:1px solid #666;"></div>';
@@ -565,7 +566,7 @@ function openSpellDialog(spell) {
       const totalAtk = isAtk && atkMod !== null && atkMod !== '' ? (Number(atkMod) + (parseInt(atkBonus) || 0)) : null;
       const bonusStr = isAtk ? (totalAtk !== null ? (totalAtk >= 0 ? '+' + totalAtk : String(totalAtk)) : '+0') : null;
       postAttackToRoll20(spell.name, bonusStr, isSave ? (spell.saveAttr || null) : null, isSave ? dc : null, damages, isAtk && atkBonus ? atkBonus : '', '20', adv, whisper, spell.description,
-        { level: levelEl ? levelEl.options[levelEl.selectedIndex].text : spell.level, school: spell.school, castingTime: spell.castingTime, range: spell.range, components: spell.components, duration: spell.duration, athigherlevels: spell.athigherlevels || '' });
+        { level: levelEl ? levelEl.options[levelEl.selectedIndex].text : spell.level, school: spell.school, castingTime: spell.castingTime, range: spell.range, components: spell.components, duration: spell.duration, athigherlevels: spell.athigherlevels || '', attackType: at });
     });
   });
 }
@@ -876,6 +877,20 @@ const spellObserver = new MutationObserver(() => {
   });
 });
 spellObserver.observe(document.documentElement, { childList: true, subtree: true });
+
+function getSpellAttackMod() {
+  const m = document.body.innerText.match(/Spell Attack\s*([+-]?\d+)/i);
+  if (m) return m[1];
+  const prof = (document.body.innerText.match(/Proficiency Bonus\s*([+-]?\d+)/i) || [])[1];
+  const profNum = prof ? Number(prof) : 2;
+  const mods = {};
+  ['INT', 'WIS', 'CHA'].forEach((ab) => {
+    const mm = document.body.innerText.match(new RegExp(ab + '\\s*([+-]?\\d+)'));
+    if (mm) mods[ab] = Number(mm[1]);
+  });
+  const best = Math.max.apply(null, Object.keys(mods).map((k) => mods[k]).concat([0]));
+  return String(8 + best + profNum);
+}
 
 function getSpellSaveDC() {
   const m = document.body.innerText.match(/Spell Save DC\s*(\d+)/i);

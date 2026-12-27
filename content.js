@@ -138,7 +138,7 @@ browser.runtime.onMessage.addListener((msg) => {
     const extraMod = String(d.extraMod || '').trim().replace(/(\d+d\d+)/g, '$1cs0cf0');
     const modSuffix = extraMod ? (extraMod.charAt(0) === '-' ? extraMod : '+' + extraMod) : '';
     let text;
-    if (d.bonus) {
+    if (d.bonus || d.attackType === 'attack') {
       const bonus = String(d.bonus || '+0');
       const digits = bonus.replace(/^[+-]/, '');
       const sign = bonus.charAt(0) === '-' ? '-' : '+';
@@ -165,7 +165,7 @@ browser.runtime.onMessage.addListener((msg) => {
           text += ' {{dmg2flag=1}} {{dmg2=[[' + damages[1].roll + ']]}} {{dmg2type=' + damages[1].type + '}} {{crit2=[[' + damages[1].roll.replace(/[+-]\d+$/, '') + ']]}}';
         }
       }
-    } else if (d.saveDc) {
+    } else if (d.saveDc || d.attackType === 'save') {
       text = '&{template:dmg} {{rname=' + escapeTemplate(name) + '}} {{charname=' + escapeTemplate(monster) +
         '}} {{save=1}} {{saveattr=' + escapeTemplate(String(d.saveAttr || '')) +
         '}} {{savedc=' + escapeTemplate(String(d.saveDc)) + '}}';

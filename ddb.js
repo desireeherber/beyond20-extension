@@ -684,16 +684,30 @@ function injectSpellPageButton() {
 
 async function getCreatureSpells() {
   const monster = (document.querySelector('h1') || {}).textContent || '';
+  const key = 'b20i-cspells|' + monster.trim();
+  let list = [];
   try {
-    const r = await browser.storage.sync.get({ ['b20i-cspells|' + monster.trim()]: [] });
-    return r['b20i-cspells|' + monster.trim()] || [];
-  } catch (e) { return (window.__b20iCSpells || []); }
+    const r = await browser.storage.sync.get({ [key]: [] });
+    list = r[key] || [];
+  } catch (e) { console.error('[B20I] cspells sync read failed', e); }
+  if (!list.length) {
+    try {
+      const r2 = await browser.storage.local.get({ [key]: [] });
+      list = r2[key] || [];
+    } catch (e) {}
+  }
+  if (!list.length) list = window.__b20iCSpells || [];
+  console.log('[B20I] creature spells for', monster.trim(), ':', list.map((s) => s.name).join(', ') || '(none)');
+  return list;
 }
 
 async function setCreatureSpells(list) {
   const monster = (document.querySelector('h1') || {}).textContent || '';
   const key = 'b20i-cspells|' + monster.trim();
-  try { await browser.storage.sync.set({ [key]: list }); } catch (e) { window.__b20iCSpells = list; }
+  window.__b20iCSpells = list;
+  try { await browser.storage.sync.set({ [key]: list }); } catch (e) { console.error('[B20I] cspells sync write failed', e); }
+  try { await browser.storage.local.set({ [key]: list }); } catch (e) { console.error('[B20I] cspells local write failed', e); }
+  console.log('[B20I] creature spells saved:', list.map((s) => s.name).join(', '));
   renderImportedSpells();
 }
 

@@ -442,6 +442,7 @@ function parseSpellPopup(el) {
   const attackSave = field('Attack/Save') || field('Attack');
   const saveMatch = attackSave.match(/(\w+)\s*(?:Saving Throw|Save)/i);
   const saveAttr = saveMatch ? saveMatch[1] : '';
+  const attackType = /none/i.test(attackSave) ? 'none' : (/attack/i.test(attackSave) ? 'attack' : (saveAttr ? 'save' : 'none'));
   const dmgIdx = lines.findIndex((l) => /^DAMAGE\/EFFECT(\s|$)/i.test(l));
   let description = '';
   const descEl = el.querySelector('[class*="description"], [class*="body"], [class*="content"]');
@@ -470,7 +471,8 @@ function parseSpellPopup(el) {
     range: range,
     components: components,
     duration: duration,
-    saveAttr: /none/i.test(attackSave) ? '' : saveAttr,
+    saveAttr: attackType === 'save' ? saveAttr : '',
+    attackType: attackType,
     damages: damages,
     description: description,
     athigherlevels: athigher,
@@ -557,9 +559,11 @@ function openSpellDialog(spell) {
       saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper });
       if (dc) saveOverrides(storeKey('spellDc'), { saveDc: dc });
       ov.remove();
-      const totalAtk = atkMod !== null && atkMod !== '' ? (Number(atkMod) + (parseInt(atkBonus) || 0)) : null;
-      const bonusStr = totalAtk !== null ? (totalAtk >= 0 ? '+' + totalAtk : String(totalAtk)) : null;
-      postAttackToRoll20(spell.name, bonusStr, spell.saveAttr || null, dc, damages, atkBonus && atkMod ? atkBonus : '', '20', adv, whisper, spell.description,
+      const isAtk = spell.attackType === 'attack';
+      const isSave = spell.attackType === 'save' || !!spell.saveAttr;
+      const totalAtk = isAtk && atkMod !== null && atkMod !== '' ? (Number(atkMod) + (parseInt(atkBonus) || 0)) : null;
+      const bonusStr = isAtk ? (totalAtk !== null ? (totalAtk >= 0 ? '+' + totalAtk : String(totalAtk)) : '+0') : null;
+      postAttackToRoll20(spell.name, bonusStr, isSave ? (spell.saveAttr || null) : null, isSave ? dc : null, damages, isAtk && atkBonus ? atkBonus : '', '20', adv, whisper, spell.description,
         { level: levelEl ? levelEl.options[levelEl.selectedIndex].text : spell.level, school: spell.school, castingTime: spell.castingTime, range: spell.range, components: spell.components, duration: spell.duration, athigherlevels: spell.athigherlevels || '' });
     });
   });
@@ -609,6 +613,7 @@ function parseSpellPage() {
   const hl = description.match(/((?:At Higher Levels|Using a Higher-Level Spell Slot)\.?[\s\S]*)$/i);
   if (hl) { athigher = hl[1].trim(); description = description.slice(0, hl.index).trim(); }
   const attackSave = field('Attack/Save') || field('Attack');
+  const attackType = /none/i.test(attackSave) ? 'none' : (/attack/i.test(attackSave) ? 'attack' : (saveMatch ? 'save' : 'none'));
   const saveMatch = attackSave.match(/(\w+)\s*(?:Saving Throw|Save)/i);
   return {
     name: name,
@@ -618,7 +623,8 @@ function parseSpellPage() {
     range: field('Range/Area') || field('Range'),
     components: field('Components'),
     duration: field('Duration'),
-    saveAttr: /none/i.test(attackSave) ? '' : (saveMatch ? saveMatch[1] : ''),
+    saveAttr: attackType === 'save' ? (saveMatch ? saveMatch[1] : '') : '',
+    attackType: attackType,
     damages: parseDamageParts(description),
     description: description,
     athigherlevels: athigher,

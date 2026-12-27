@@ -627,17 +627,30 @@ function parseSpellPage() {
 }
 
 async function getSavedSpells() {
+  let list = [];
   try {
     const r = await browser.storage.sync.get({ b20iSavedSpells: [] });
-    return r.b20iSavedSpells || [];
-  } catch (e) { return (window.__b20iSaved || []); }
+    list = r.b20iSavedSpells || [];
+  } catch (e) { console.error('[B20I] sync read failed', e); }
+  if (!list.length) {
+    try {
+      const r2 = await browser.storage.local.get({ b20iSavedSpells: [] });
+      list = r2.b20iSavedSpells || [];
+    } catch (e) {}
+  }
+  if (!list.length) list = window.__b20iSaved || [];
+  console.log('[B20I] saved spells loaded:', list.map((s) => s.name).join(', ') || '(none)');
+  return list;
 }
 
 async function saveSpellToLibrary(spell) {
   const list = await getSavedSpells();
   const i = list.findIndex((s) => norm(s.name) === norm(spell.name));
   if (i >= 0) list[i] = spell; else list.push(spell);
-  try { await browser.storage.sync.set({ b20iSavedSpells: list }); } catch (e) { window.__b20iSaved = list; }
+  window.__b20iSaved = list;
+  try { await browser.storage.sync.set({ b20iSavedSpells: list }); } catch (e) { console.error('[B20I] sync write failed', e); }
+  try { await browser.storage.local.set({ b20iSavedSpells: list }); } catch (e) { console.error('[B20I] local write failed', e); }
+  console.log('[B20I] library now:', list.map((s) => s.name).join(', '));
 }
 
 function injectSpellPageButton() {

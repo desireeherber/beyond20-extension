@@ -613,8 +613,8 @@ function parseSpellPage() {
   const hl = description.match(/((?:At Higher Levels|Using a Higher-Level Spell Slot)\.?[\s\S]*)$/i);
   if (hl) { athigher = hl[1].trim(); description = description.slice(0, hl.index).trim(); }
   const attackSave = field('Attack/Save') || field('Attack');
-  const attackType = /none/i.test(attackSave) ? 'none' : (/attack/i.test(attackSave) ? 'attack' : (saveMatch ? 'save' : 'none'));
   const saveMatch = attackSave.match(/(\w+)\s*(?:Saving Throw|Save)/i);
+  const attackType = /none/i.test(attackSave) ? 'none' : (/attack/i.test(attackSave) ? 'attack' : (saveMatch ? 'save' : 'none'));
   return {
     name: name,
     level: field('Level') || (lines[1] && lines[0] === 'LEVEL' ? lines[1] : ''),

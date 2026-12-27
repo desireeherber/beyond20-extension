@@ -756,15 +756,16 @@ function injectCreatureSpellMenu() {
   try {
   if (location.pathname.indexOf('/monsters/') === -1) return;
   if (document.getElementById('b20i-extra-spells')) return;
-  const homebrew = Array.from(document.querySelectorAll('a, button')).find((el) => /browse homebrew/i.test(el.textContent || ''));
+  const toggles = document.getElementById('b20i-popup-toggle');
   const wrap = document.createElement('div');
   wrap.id = 'b20i-extra-spells';
-  if (homebrew && homebrew.parentNode) {
-    wrap.style.cssText = 'display:block;margin-top:6px;text-align:right;';
-    homebrew.parentNode.insertBefore(wrap, homebrew.nextSibling);
+  wrap.style.cssText = 'display:block;margin:0 0 6px 0;font:12px sans-serif;text-align:left;';
+  if (toggles && toggles.parentNode) {
+    toggles.parentNode.insertBefore(wrap, toggles.nextSibling);
   } else {
-    wrap.style.cssText = 'position:fixed;top:64px;right:4px;z-index:99998;text-align:right;';
-    (document.body || document.documentElement).appendChild(wrap);
+    const h1 = document.querySelector('h1');
+    if (h1 && h1.parentNode) h1.parentNode.insertBefore(wrap, h1);
+    else (document.body || document.documentElement).appendChild(wrap);
   }
   const b = document.createElement('button');
   b.className = 'b20i-add-spell';
@@ -777,10 +778,9 @@ function injectCreatureSpellMenu() {
   list.style.cssText = 'margin-top:4px;background:rgba(20,20,20,.9);border:1px solid #444;border-radius:4px;padding:4px 6px;min-width:140px;';
   wrap.appendChild(b);
   wrap.appendChild(list);
-  if (!homebrew) (document.body || document.documentElement).appendChild(wrap);
   renderImportedSpells();
   applyExtraSpellsVisibility();
-  console.log('[B20I] extra-spells panel injected, homebrew anchor:', !!homebrew);
+  console.log('[B20I] extra-spells panel injected below toggles:', !!toggles);
   } catch (e) { console.error('[B20I] creature spell menu failed', e); }
 }
 

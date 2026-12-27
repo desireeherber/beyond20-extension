@@ -559,8 +559,9 @@ function openSpellDialog(spell) {
       saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper });
       if (dc) saveOverrides(storeKey('spellDc'), { saveDc: dc });
       ov.remove();
-      const isAtk = spell.attackType === 'attack';
-      const isSave = spell.attackType === 'save' || !!spell.saveAttr;
+      const at = spell.attackType || (spell.saveAttr ? 'save' : (/ranged spell attack|melee spell attack|weapon attack|spell attack/i.test(spell.description || '') ? 'attack' : 'none'));
+      const isAtk = at === 'attack';
+      const isSave = at === 'save' || !!spell.saveAttr;
       const totalAtk = isAtk && atkMod !== null && atkMod !== '' ? (Number(atkMod) + (parseInt(atkBonus) || 0)) : null;
       const bonusStr = isAtk ? (totalAtk !== null ? (totalAtk >= 0 ? '+' + totalAtk : String(totalAtk)) : '+0') : null;
       postAttackToRoll20(spell.name, bonusStr, isSave ? (spell.saveAttr || null) : null, isSave ? dc : null, damages, isAtk && atkBonus ? atkBonus : '', '20', adv, whisper, spell.description,

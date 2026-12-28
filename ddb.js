@@ -592,7 +592,10 @@ function openSpellDialog(spell) {
           const thr = hl.threshold !== null ? hl.threshold : baseLvl;
           const steps = castLevel > thr ? Math.floor((castLevel - thr) / hl.step) : 0;
           if (steps > 0) {
-            damages.forEach((d) => { d.roll = d.roll + '+' + steps + hl.dice; });
+            const parts = String(hl.dice).split(/d/i);
+            const cnt = (Number(parts[0]) || 1) * steps;
+            const extraDice = cnt + 'd' + (parts[1] || '6');
+            damages.forEach((d) => { d.roll = d.roll + '+' + extraDice; });
           }
         }
       }

@@ -554,6 +554,9 @@ function openSpellDialog(spell) {
         html += '<div style="margin-bottom:4px;"><input class="b20i-spl-dmg-roll" data-i="' + i + '" value="' + d.roll + '" style="width:90px;background:#000;color:#eee;border:1px solid #666;"> <input class="b20i-spl-dmg-type" data-i="' + i + '" value="' + d.type + '" style="width:110px;background:#000;color:#eee;border:1px solid #666;"></div>';
       });
     }
+    if (spell.attackType === 'attack' || spell.attackType === 'save' || spell.saveAttr) {
+      html += '<div style="margin-bottom:8px;"><label><input type="checkbox" id="b20i-spl-desc"' + (s.noDesc ? '' : ' checked') + '> Include description</label></div>';
+    }
     html += '<div style="margin-bottom:8px;">Roll: <select id="b20i-spl-adv"><option value="normal"' + (s.adv === 'normal' || !s.adv ? ' selected' : '') + '>Normal</option><option value="adv"' + (s.adv === 'adv' ? ' selected' : '') + '>Advantage</option><option value="dis"' + (s.adv === 'dis' ? ' selected' : '') + '>Disadvantage</option></select> <label><input type="checkbox" id="b20i-spl-whisper"' + (s.whisper ? ' checked' : '') + '> Whisper to GM</label></div>';
     html += '<div style="margin-top:12px;text-align:right;"><button id="b20i-spl-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-spl-send" style="background:#2b6cb0;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Send to Roll20</button></div>';
     box.innerHTML = html;
@@ -593,7 +596,7 @@ function openSpellDialog(spell) {
           }
         }
       }
-      saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper });
+      saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper, noDesc: !includeDesc });
       if (dc) saveOverrides(storeKey('spellDc'), { saveDc: dc });
       ov.remove();
       const at = spell.attackType || (spell.saveAttr ? 'save' : (/ranged spell attack|melee spell attack|weapon attack|spell attack/i.test(spell.description || '') ? 'attack' : 'none'));
@@ -601,7 +604,9 @@ function openSpellDialog(spell) {
       const isSave = at === 'save' || !!spell.saveAttr;
       const totalAtk = isAtk && atkMod !== null && atkMod !== '' ? (Number(atkMod) + (parseInt(atkBonus) || 0)) : null;
       const bonusStr = isAtk ? (totalAtk !== null ? (totalAtk >= 0 ? '+' + totalAtk : String(totalAtk)) : '+0') : null;
-      const fullDesc = spell.description + (spell.athigherlevels ? ' ' + spell.athigherlevels : '');
+      const descCb = ov.querySelector('#b20i-spl-desc');
+      const includeDesc = descCb ? descCb.checked : true;
+      const fullDesc = includeDesc ? (spell.description + (spell.athigherlevels ? ' ' + spell.athigherlevels : '')) : '';
       postAttackToRoll20(spell.name, bonusStr, isSave ? (spell.saveAttr || null) : null, isSave ? dc : null, damages, isAtk && atkBonus ? atkBonus : '', '20', adv, whisper, fullDesc,
         { level: levelEl ? levelEl.options[levelEl.selectedIndex].text : spell.level, school: spell.school, castingTime: spell.castingTime, range: spell.range, components: spell.components, duration: spell.duration, athigherlevels: spell.athigherlevels || '', attackType: at });
     });
@@ -779,18 +784,19 @@ function renderImportedSpells() {
       cast.title = 'Cast ' + s.name;
       cast.style.cssText = 'cursor:pointer;background:#c0392b;color:#fff;border:none;border-radius:3px;padding:0 6px;font-size:11px;';
       cast.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); openSpellDialog(s); });
-      const copy = document.createElement('button');
-      copy.textContent = '📋';
-      copy.title = 'Copy parsed spell data';
-      copy.style.cssText = 'cursor:pointer;background:#444;color:#fff;border:none;border-radius:3px;padding:0 6px;font-size:11px;margin-left:4px;';
-      copy.addEventListener('click', (ev) => {
+      const del = document.createElement('button');
+      del.textContent = '🗑';
+      del.title = 'Remove ' + s.name + ' from this creature';
+      del.style.cssText = 'cursor:pointer;background:#7a1f1f;color:#fff;border:none;border-radius:3px;padding:0 6px;font-size:11px;margin-left:4px;';
+      del.addEventListener('click', async (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        navigator.clipboard.writeText(JSON.stringify(s, null, 2)).then(() => { copy.textContent = '✓'; setTimeout(() => { copy.textContent = '📋'; }, 1200); });
+        const cur = await getCreatureSpells();
+        await setCreatureSpells(cur.filter((x) => norm(x.name) !== norm(s.name)));
       });
       row.appendChild(label);
       row.appendChild(cast);
-      row.appendChild(copy);
+      row.appendChild(del);
       panel.appendChild(row);
     });
   });
@@ -809,7 +815,7 @@ function openSpellPicker() {
     if (!lib.length) html += '<div style="color:#999;margin-bottom:8px;">No saved spells yet. Open a spell on dndbeyond.com/spells/… and click "Save info".</div>';
     lib.forEach((s, i) => {
       const already = imported.some((x) => norm(x.name) === norm(s.name));
-      html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;border-bottom:1px solid #333;padding-bottom:4px;"><span>' + s.name + (s.level ? ' <span style="color:#888;font-size:12px;">' + s.level + '</span>' : '') + '</span><span><button class="b20i-copy" data-i="' + i + '" title="Copy parsed spell data" style="background:#444;color:#fff;border:none;border-radius:4px;padding:2px 6px;cursor:pointer;margin-right:4px;">📋</button><button class="b20i-pick" data-i="' + i + '"' + (already ? ' disabled style="opacity:.4;"' : ' style="background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;"') + '>' + (already ? '✓ imported' : 'Import') + '</button></span></div>';
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;border-bottom:1px solid #333;padding-bottom:4px;"><span>' + s.name + (s.level ? ' <span style="color:#888;font-size:12px;">' + s.level + '</span>' : '') + '</span><span><button class="b20i-pick" data-i="' + i + '"' + (already ? ' disabled style="opacity:.4;"' : ' style="background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;"') + '>' + (already ? '✓ imported' : 'Import') + '</button></span></div>';
     });
     html += '<div style="margin-top:10px;display:flex;justify-content:space-between;"><button id="b20i-pick-clear" style="background:#7a1f1f;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;">Clear imported spells</button><button id="b20i-pick-close">Close</button></div>';
     box.innerHTML = html;
@@ -821,14 +827,6 @@ function openSpellPicker() {
       if (!confirm('Clear all imported spells for this creature?')) return;
       await setCreatureSpells([]);
       ov.remove();
-    });
-    ov.querySelectorAll('.b20i-copy').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const s = lib[Number(btn.dataset.i)];
-        const txt = JSON.stringify(s, null, 2);
-        navigator.clipboard.writeText(txt).then(() => { btn.textContent = '✓'; setTimeout(() => { btn.textContent = '📋'; }, 1200); });
-      });
     });
     ov.querySelectorAll('.b20i-pick').forEach((btn) => {
       btn.addEventListener('click', async (e) => {

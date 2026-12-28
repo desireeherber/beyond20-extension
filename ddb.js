@@ -385,9 +385,18 @@ function injectButtons() {
     const anchor = btn || strong;
     if (anchor.parentNode.querySelector(':scope > .b20i-desc-btn, :scope > div > .b20i-desc-btn')) return;
     strong.dataset.b20iDone = '1';
-    const plain = p.textContent || '';
-    const atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
-    const saveM = parseSaveInfo(plain);
+    let plain = p.textContent || '';
+    let atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
+    let saveM = parseSaveInfo(plain);
+    if (!atk && !saveM) {
+      let el = p.parentElement;
+      for (let i = 0; i < 4 && el; i++, el = el.parentElement) {
+        const t = el.textContent || '';
+        const a2 = t.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
+        const s2 = parseSaveInfo(t);
+        if (a2 || s2) { plain = t; atk = a2; saveM = s2; break; }
+      }
+    }
   const save = saveM ? [saveM.attr + ' Saving Throw: DC ' + saveM.dc, saveM.attr, saveM.dc] : null;
     if (atk || save) {
       const wrap0 = document.createElement('div');

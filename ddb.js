@@ -431,6 +431,8 @@ function injectButtons() {
       let elChk = anchor.parentNode;
       let already = false;
       for (let i = 0; i < 5 && elChk && !already; i++, elChk = elChk.parentElement) {
+        const others = Array.from(elChk.querySelectorAll('strong')).filter((s) => s !== strong && /\.$/.test((s.textContent || '').trim()) && (s.textContent || '').trim().length < 80);
+        if (others.length) break;
         if (elChk.querySelector('.b20i-atk-btn')) already = true;
       }
       if (already) return;

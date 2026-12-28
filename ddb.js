@@ -413,18 +413,22 @@ function injectButtons() {
     let atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
     let saveM = parseSaveInfo(plain);
     if (!atk && !saveM) {
-      let el = p.parentElement;
-      let lastOwn = p;
-      for (let i = 0; i < 6 && el; i++, el = el.parentElement) {
-        const others = Array.from(el.querySelectorAll('strong')).filter((s) => s !== strong && /\.$/.test((s.textContent || '').trim()) && (s.textContent || '').trim().length < 80);
-        if (others.length) break;
-        const t = el.textContent || '';
-        const a2 = t.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
-        const s2 = parseSaveInfo(t);
-        if (a2 || s2) { plain = t; atk = a2; saveM = s2; lastOwn = el; break; }
-        lastOwn = el;
+      const container = p.parentElement;
+      let text = plain;
+      if (container) {
+        const kids = Array.from(container.children);
+        const startIdx = kids.indexOf(p);
+        for (let i = startIdx; i < kids.length; i++) {
+          const k = kids[i];
+          const strongs = Array.from(k.querySelectorAll('strong')).filter((s) => s !== strong && /\.$/.test((s.textContent || '').trim()) && (s.textContent || '').trim().length < 80);
+          if (i > startIdx && (k.tagName === 'STRONG' || strongs.length)) break;
+          text += ' ' + (k.textContent || '');
+          const a2 = text.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
+          const s2 = parseSaveInfo(text);
+          if (a2 || s2) { plain = text; atk = a2; saveM = s2; console.log('[B20I] detected in siblings for', name, a2 ? 'atk' : 'save'); break; }
+        }
       }
-      if (!atk && !saveM && lastOwn !== p) plain = lastOwn.textContent || plain;
+      if (!atk && !saveM) console.log('[B20I] no atk/save found for', name);
     }
   const save = saveM ? [saveM.attr + ' Saving Throw: DC ' + saveM.dc, saveM.attr, saveM.dc] : null;
     if (atk || save) {
@@ -1018,6 +1022,7 @@ const spellObserver = new MutationObserver(() => {
   const roots = document.querySelectorAll('[class*="tooltip"], [class*="popup"], [role="tooltip"], [class*="details"]');
   roots.forEach((c) => {
     const spell = parseSpellPopup(c);
+    if (spell && !window.__b20iSuppressHover) { console.log('[B20I] popup parsed:', spell.name, 'desc len', (spell.description || '').length); }
     if (spell && spell.description && !window.__b20iSuppressHover) {
       window.__b20iSpells = window.__b20iSpells || {};
       window.__b20iSpells[norm(spell.name)] = spell;

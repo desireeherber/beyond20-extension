@@ -30,10 +30,10 @@ const ROLL_BTN_SEL = '.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20
 
 function parseDamageParts(text) {
   const out = [];
-  const re = /(\d+d\d+(?:\s*[+-]\s*\d+)?)\)?\s*([A-Za-z]+)\s+damage/gi;
+  const re = /(\d+d\d+(?:\s*[+-]\s*\d+)?)\)?\s*(?:([A-Za-z]+)\s+)?damage/gi;
   let m;
   while ((m = re.exec(String(text)))) {
-    out.push({ roll: m[1].replace(/\s+/g, ''), type: m[2] });
+    out.push({ roll: m[1].replace(/\s+/g, ''), type: m[2] || '' });
   }
   return out;
 }
@@ -603,6 +603,7 @@ function parseSpellPage() {
     const m = raw.match(/DAMAGE\/EFFECT\s*[:\-]?\s*([\s\S]{40,})/i);
     if (m) description = m[1].split(/\n{2,}/)[0].trim();
   }
+  description = description.split(/\*?\s*-\s*\(|Spell Tags:|Available For:|Player.s Handbook, pg\.|Comments/i)[0].trim();
   if (!description) {
     const art = document.querySelector('article, [class*="spell-detail"], [class*="description"]');
     if (art) description = stripHtml(art.innerHTML);
@@ -616,7 +617,13 @@ function parseSpellPage() {
   if (hl) { athigher = hl[1].trim(); description = description.slice(0, hl.index).trim(); }
   const attackSave = field('Attack/Save') || field('Attack');
   const saveMatch = attackSave.match(/(\w+)\s*(?:Saving Throw|Save)/i);
-  const attackType = /none/i.test(attackSave) ? 'none' : (/attack/i.test(attackSave) ? 'attack' : (saveMatch ? 'save' : 'none'));
+  let attackType = /none/i.test(attackSave) ? 'none' : (/attack/i.test(attackSave) ? 'attack' : (saveMatch ? 'save' : ''));
+  if (!attackType) {
+    const d0 = description || '';
+    if (/ranged spell attack|melee spell attack|weapon attack|spell attack/i.test(d0)) attackType = 'attack';
+    else if (/\b(?:STR|DEX|CON|INT|WIS|CHA)\s*saving throw/i.test(d0)) attackType = 'save';
+    else attackType = 'none';
+  }
   return {
     name: name,
     level: field('Level') || (lines[1] && lines[0] === 'LEVEL' ? lines[1] : ''),

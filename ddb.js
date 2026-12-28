@@ -947,10 +947,15 @@ function getSpellAttackMod() {
   const profNum = prof ? Number(prof) : 2;
   const mods = {};
   ['INT', 'WIS', 'CHA'].forEach((ab) => {
-    const mm = document.body.innerText.match(new RegExp(ab + '\\s*([+-]?\\d+)'));
-    if (mm) mods[ab] = Number(mm[1]);
+    const txt = document.body.innerText;
+    const withMod = txt.match(new RegExp(ab + '\\s*\\d+\\s*\\(([+-]\\d+)\\)'));
+    if (withMod) { mods[ab] = Number(withMod[1]); return; }
+    const withBare = txt.match(new RegExp(ab + '\\s*([+-]\\d+)'));
+    if (withBare) { mods[ab] = Number(withBare[1]); return; }
+    const score = txt.match(new RegExp(ab + '\\s*(\\d+)'));
+    if (score) mods[ab] = Math.floor((Number(score[1]) - 10) / 2);
   });
-  const best = Math.max.apply(null, Object.keys(mods).map((k) => mods[k]).concat([0]));
+  const best = Math.max.apply(null, Object.keys(mods).map((k) => mods[k]).concat([-5]));
   return String(8 + best + profNum);
 }
 

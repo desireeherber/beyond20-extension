@@ -499,6 +499,20 @@ function injectSpellButton(popup, spell) {
   head.appendChild(b);
 }
 
+function parseHigherLevelDamage(text) {
+  const t = String(text || '');
+  const dice = (t.match(/(\d+d\d+)/i) || [])[1];
+  if (!dice) return null;
+  if (!/increase|higher|above/i.test(t)) return null;
+  const numWord = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+  const stepM = t.match(/(?:for )?(?:every|each)\s*(?:(\d+)|one|two|three|four|five|six)[\s-]*(?:spell[\s-]*)?slot[\s-]*levels?/i)
+    || t.match(/(?:every|each)\s*(?:(\d+)|one|two|three|four|five|six)\s*levels?/i);
+  const step = stepM ? Number(stepM[1] || numWord[(stepM[1] || stepM[0].replace(/^\D+/, '').toLowerCase())] || 1) : 1;
+  const thrM = t.match(/above\s*(\d+)(?:st|nd|rd|th)?/i);
+  const threshold = thrM ? Number(thrM[1]) : null;
+  return { dice: dice, step: step || 1, threshold: threshold };
+}
+
 function openSpellDialog(spell) {
   const key = storeKey('spell:' + spell.name);
   loadOverrides(key).then((saved) => {
@@ -559,10 +573,13 @@ function openSpellDialog(spell) {
       }
       const castLevel = levelEl ? Number(levelEl.value) : baseLevel;
       const baseLvl = parseInt(spell.level) || 0;
-      const hlDice = (spell.athigherlevels || '').match(/damage increases by (\d+d\d+)/i);
-      if (hlDice && castLevel > baseLvl && damages.length) {
-        const extra = castLevel - baseLvl;
-        damages.forEach((d) => { d.roll = d.roll + '+' + extra + hlDice[1]; });
+      const hl = parseHigherLevelDamage(spell.athigherlevels || '');
+      if (hl && damages.length) {
+        const thr = hl.threshold !== null ? hl.threshold : baseLvl;
+        const steps = castLevel > thr ? Math.floor((castLevel - thr) / hl.step) : 0;
+        if (steps > 0) {
+          damages.forEach((d) => { d.roll = d.roll + '+' + steps + hl.dice; });
+        }
       }
       saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper });
       if (dc) saveOverrides(storeKey('spellDc'), { saveDc: dc });

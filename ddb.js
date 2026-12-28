@@ -515,7 +515,7 @@ function openSpellDialog(spell) {
     if (meta) html += '<div style="color:#aaa;margin-bottom:10px;font-size:12px;">' + meta + '</div>';
     const baseLevel = parseInt(spell.level) || 0;
     if (spell.level && !/cantrip/i.test(spell.level)) {
-      const cur = s.level !== undefined ? s.level : baseLevel;
+      const cur = s.level !== undefined ? Number(s.level) : baseLevel;
       html += '<div style="margin-bottom:8px;">Cast at level: <select id="b20i-spl-level">';
       for (let l = 0; l <= 9; l++) {
         const label = l === 0 ? 'Cantrip' : l + (l === 1 ? 'st' : l === 2 ? 'nd' : l === 3 ? 'rd' : 'th');
@@ -556,6 +556,13 @@ function openSpellDialog(spell) {
       if (dmgBonus) {
         const b = dmgBonus.trim();
         damages.forEach((d) => { d.roll = d.roll + (b.charAt(0) === '-' ? b : '+' + b); });
+      }
+      const castLevel = levelEl ? Number(levelEl.value) : baseLevel;
+      const baseLvl = parseInt(spell.level) || 0;
+      const hlDice = (spell.athigherlevels || '').match(/damage increases by (\d+d\d+)/i);
+      if (hlDice && castLevel > baseLvl && damages.length) {
+        const extra = castLevel - baseLvl;
+        damages.forEach((d) => { d.roll = d.roll + '+' + extra + hlDice[1]; });
       }
       saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper });
       if (dc) saveOverrides(storeKey('spellDc'), { saveDc: dc });

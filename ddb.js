@@ -28,6 +28,14 @@ function postDescriptionToRoll20(name, description, whisper) {
 
 const ROLL_BTN_SEL = '.ct-beyond20-roll, .ct-beyond20-roll-display, .ct-beyond20-custom-roll-button, .ct-beyond20-spell-icon, .ct-beyond20-custom-roll';
 
+function parseSaveInfo(plain) {
+  let m = String(plain).match(/([A-Za-z]+)\s+Saving Throw:\s*DC\s*(\d+)/i);
+  if (m) return { attr: m[1], dc: m[2] };
+  m = String(plain).match(/DC\s*(\d+)\s*([A-Za-z]+)\s+saving throw/i);
+  if (m) return { attr: m[2], dc: m[1] };
+  return null;
+}
+
 function parseDamageParts(text) {
   const out = [];
   const re = /(\d+d\d+(?:\s*[+-]\s*\d+)?)\)?\s*(?:([A-Za-z]+)\s+)?damage/gi;
@@ -183,7 +191,8 @@ function openDescDialog(name, descHtml) {  const key = storeKey(name);
   const plain = stripHtml(descHtml);
   const dcMatch = plain.match(/DC\s*(\d+)/i);
   const atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
-  const save = plain.match(/([A-Za-z]+)\s+Saving Throw:\s*DC\s*(\d+)/i);
+  const saveM = parseSaveInfo(plain);
+  const save = saveM ? [saveM.attr + ' Saving Throw: DC ' + saveM.dc, saveM.attr, saveM.dc] : null;
   const damages = parseDamageParts(plain);
   loadOverrides(key).then((saved) => {
     const o = saved || {};
@@ -378,7 +387,8 @@ function injectButtons() {
     strong.dataset.b20iDone = '1';
     const plain = p.textContent || '';
     const atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
-    const save = plain.match(/([A-Za-z]+)\s+Saving Throw:\s*DC\s*(\d+)/i);
+    const saveM = parseSaveInfo(plain);
+  const save = saveM ? [saveM.attr + ' Saving Throw: DC ' + saveM.dc, saveM.attr, saveM.dc] : null;
     if (atk || save) {
       const wrap0 = document.createElement('div');
       wrap0.className = 'b20i-desc-wrap';

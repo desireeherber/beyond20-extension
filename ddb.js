@@ -961,7 +961,7 @@ const spellObserver = new MutationObserver(() => {
   const roots = document.querySelectorAll('[class*="tooltip"], [class*="popup"], [role="tooltip"], [class*="details"]');
   roots.forEach((c) => {
     const spell = parseSpellPopup(c);
-    if (spell && spell.description) {
+    if (spell && spell.description && !window.__b20iSuppressHover) {
       window.__b20iSpells = window.__b20iSpells || {};
       window.__b20iSpells[norm(spell.name)] = spell;
       window.__b20iHovered = window.__b20iHovered || {};
@@ -1023,8 +1023,13 @@ function injectSpellButtons() {
 
 document.addEventListener('click', () => {
   window.__b20iHovered = {};
+  window.__b20iSuppressHover = true;
   document.querySelectorAll('.b20i-spell-cast').forEach((b) => b.remove());
   document.querySelectorAll('a[href*="/spells/"]').forEach((a) => { delete a.dataset.b20iSpellDone; });
+}, true);
+
+document.addEventListener('mouseover', () => {
+  window.__b20iSuppressHover = false;
 }, true);
 
 const btnObserver = new MutationObserver(() => { injectButtons(); injectToggle(); injectSpellButtons(); });

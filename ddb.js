@@ -397,6 +397,7 @@ function injectButtons() {
     if (!/[A-Za-z]/.test(name)) return;
     if (/^[\d+\-–()d\s]+$/i.test(name)) return;
     if (name.endsWith(':')) return;
+    if (!/\.$/.test(strong.textContent.trim())) return;
     let btn = p.querySelector(ROLL_BTN_SEL);
     if (!btn) {
       let el = strong;

@@ -565,7 +565,8 @@ function openSpellDialog(spell) {
       const isSave = at === 'save' || !!spell.saveAttr;
       const totalAtk = isAtk && atkMod !== null && atkMod !== '' ? (Number(atkMod) + (parseInt(atkBonus) || 0)) : null;
       const bonusStr = isAtk ? (totalAtk !== null ? (totalAtk >= 0 ? '+' + totalAtk : String(totalAtk)) : '+0') : null;
-      postAttackToRoll20(spell.name, bonusStr, isSave ? (spell.saveAttr || null) : null, isSave ? dc : null, damages, isAtk && atkBonus ? atkBonus : '', '20', adv, whisper, spell.description,
+      const fullDesc = spell.description + (spell.athigherlevels ? ' ' + spell.athigherlevels : '');
+      postAttackToRoll20(spell.name, bonusStr, isSave ? (spell.saveAttr || null) : null, isSave ? dc : null, damages, isAtk && atkBonus ? atkBonus : '', '20', adv, whisper, fullDesc,
         { level: levelEl ? levelEl.options[levelEl.selectedIndex].text : spell.level, school: spell.school, castingTime: spell.castingTime, range: spell.range, components: spell.components, duration: spell.duration, athigherlevels: spell.athigherlevels || '', attackType: at });
     });
   });

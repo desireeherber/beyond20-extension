@@ -290,6 +290,29 @@ async function clearOverrides() {
   if (window.__b20iOvr) window.__b20iOvr = {};
 }
 
+function openInfoDialog() {
+  const old = document.getElementById('b20i-info-dialog');
+  if (old) old.remove();
+  const ov = document.createElement('div');
+  ov.id = 'b20i-info-dialog';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#1e1e1e;color:#eee;padding:18px;border-radius:8px;min-width:340px;max-width:520px;max-height:80vh;overflow:auto;font:14px/1.5 sans-serif;border:2px solid #2b6cb0;';
+  box.innerHTML = `
+    <div style="font-weight:bold;font-size:16px;margin-bottom:10px;">B2R20MR — Info</div>
+    <div style="margin-bottom:10px;"><span style="display:inline-block;width:14px;height:14px;border:2px solid #c0392b;border-radius:3px;vertical-align:middle;margin-right:6px;"></span><b>Red box</b> = attack roll or saving throw on the sheet. Click it to post the roll to Roll20 (attack rolls, damage dice and save DC included).</div>
+    <div style="margin-bottom:10px;"><span style="display:inline-block;width:14px;height:14px;border:2px solid #2b6cb0;border-radius:3px;vertical-align:middle;margin-right:6px;"></span><b>Blue box</b> = ability card. Click it to post the full description of that ability to the Roll20 chat.</div>
+    <div style="margin-bottom:10px;"><span style="display:inline-block;background:#c0392b;color:#fff;border-radius:3px;padding:0 5px;font-size:11px;vertical-align:middle;margin-right:6px;">⚡</span><b>Spell cast button</b>: hover a spell listed in the sheet — a ⚡ button appears next to it. Click to open the casting dialog (level, DC, attack bonus, damage bonus, description) and send it to Roll20.</div>
+    <div style="margin-bottom:10px;"><b>Popup adjustments toggle</b>: switches the dialogue window on/off that lets you adjust creature bonuses (attack, DC, damage, advantage, whisper).</div>
+    <div style="margin-bottom:10px;"><b>Extra spells toggle</b>: shows/hides the "Add spell" section (import button + imported spells list).</div>
+    <div style="margin-bottom:10px;"><b>Add spell</b>: open any spell page on dndbeyond.com, click the blue <b>"Save info"</b> button there, then come back to the creature sheet and import the saved spell via this button to cast it with this monster.</div>
+    <div style="text-align:right;margin-top:8px;"><button id="b20i-info-close" style="cursor:pointer;">Close</button></div>`;
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  ov.querySelector('#b20i-info-close').addEventListener('click', () => ov.remove());
+  ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+}
+
 function injectToggle() {
   if (document.getElementById('b20i-popup-toggle')) return;
   const h1 = document.querySelector('h1');
@@ -301,6 +324,14 @@ function injectToggle() {
     '<input type="checkbox" id="b20i-popup-cb" style="opacity:0;width:0;height:0;">' +
     '<span style="position:absolute;inset:0;background:#999;border-radius:18px;transition:.2s;"></span></label>';
   h1.parentNode.insertBefore(wrap, h1);
+  if (!document.getElementById('b20i-info-btn')) {
+    const info = document.createElement('button');
+    info.id = 'b20i-info-btn';
+    info.textContent = 'B2R20MR Info';
+    info.style.cssText = 'margin-left:14px;cursor:pointer;background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;font-size:12px;';
+    info.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openInfoDialog(); });
+    wrap.appendChild(info);
+  }
   const cb = wrap.querySelector('#b20i-popup-cb');
   const knob = wrap.querySelector('span');
   const paint = () => {

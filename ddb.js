@@ -390,12 +390,17 @@ function injectButtons() {
     let saveM = parseSaveInfo(plain);
     if (!atk && !saveM) {
       let el = p.parentElement;
-      for (let i = 0; i < 4 && el; i++, el = el.parentElement) {
+      let lastOwn = p;
+      for (let i = 0; i < 6 && el; i++, el = el.parentElement) {
+        const others = Array.from(el.querySelectorAll('strong')).filter((s) => s !== strong && /\.$/.test((s.textContent || '').trim()) && (s.textContent || '').trim().length < 80);
+        if (others.length) break;
         const t = el.textContent || '';
         const a2 = t.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
         const s2 = parseSaveInfo(t);
-        if (a2 || s2) { plain = t; atk = a2; saveM = s2; break; }
+        if (a2 || s2) { plain = t; atk = a2; saveM = s2; lastOwn = el; break; }
+        lastOwn = el;
       }
+      if (!atk && !saveM && lastOwn !== p) plain = lastOwn.textContent || plain;
     }
   const save = saveM ? [saveM.attr + ' Saving Throw: DC ' + saveM.dc, saveM.attr, saveM.dc] : null;
     if (atk || save) {

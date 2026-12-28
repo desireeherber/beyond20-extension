@@ -956,7 +956,7 @@ function getSpellAttackMod() {
     if (score) mods[ab] = Math.floor((Number(score[1]) - 10) / 2);
   });
   const best = Math.max.apply(null, Object.keys(mods).map((k) => mods[k]).concat([-5]));
-  return String(8 + best + profNum);
+  return String(best + profNum);
 }
 
 function getSpellSaveDC() {

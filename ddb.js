@@ -1019,7 +1019,7 @@ function injectExtraToggle() {
 }
 
 const spellObserver = new MutationObserver(() => {
-  const roots = document.querySelectorAll('[class*="tooltip"], [class*="popup"], [role="tooltip"], [class*="details"]');
+  const roots = document.querySelectorAll('[class*="tooltip"], [class*="popup"], [class*="popover"], [class*="modal"], [role="tooltip"], [class*="details"], [class*="spell-card"], [class*="spell-info"]');
   roots.forEach((c) => {
     const spell = parseSpellPopup(c);
     if (spell && !window.__b20iSuppressHover) { console.log('[B20I] popup parsed:', spell.name, 'desc len', (spell.description || '').length); }
@@ -1061,7 +1061,7 @@ function getSpellSaveDC() {
 function injectSpellButtons() {
   const cache = window.__b20iSpells || {};
   const hovered = window.__b20iHovered || {};
-  document.querySelectorAll('a[href*="/spells/"]').forEach((a) => {
+  document.querySelectorAll('a[href*="/spells/"], a[class*="spell"], [class*="spell-link"] a, a[data-spell]').forEach((a) => {
     const name = (a.textContent || '').trim();
     if (!name || name.length > 60) return;
     if (!hovered[norm(name)]) return;
@@ -1087,7 +1087,7 @@ document.addEventListener('click', () => {
   window.__b20iHovered = {};
   window.__b20iSuppressHover = true;
   document.querySelectorAll('.b20i-spell-cast').forEach((b) => b.remove());
-  document.querySelectorAll('a[href*="/spells/"]').forEach((a) => { delete a.dataset.b20iSpellDone; });
+  document.querySelectorAll('a[href*="/spells/"], a[class*="spell"], [class*="spell-link"] a, a[data-spell]').forEach((a) => { delete a.dataset.b20iSpellDone; });
 }, true);
 
 document.addEventListener('mouseover', () => {

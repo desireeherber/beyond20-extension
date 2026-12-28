@@ -443,7 +443,7 @@ function parseSpellPopup(el) {
   const attackSave = field('Attack/Save') || field('Attack');
   const saveMatch = attackSave.match(/(\w+)\s*(?:Saving Throw|Save)/i);
   const saveAttr = saveMatch ? saveMatch[1] : '';
-  const attackType = /none/i.test(attackSave) ? 'none' : (/attack/i.test(attackSave) ? 'attack' : (saveAttr ? 'save' : 'none'));
+  const attackType = /none/i.test(attackSave) ? 'none' : (/attack|ranged|melee/i.test(attackSave) ? 'attack' : (saveAttr ? 'save' : 'none'));
   const dmgIdx = lines.findIndex((l) => /^DAMAGE\/EFFECT(\s|$)/i.test(l));
   let description = '';
   const descEl = el.querySelector('[class*="description"], [class*="body"], [class*="content"]');
@@ -617,7 +617,7 @@ function parseSpellPage() {
   if (hl) { athigher = hl[1].trim(); description = description.slice(0, hl.index).trim(); }
   const attackSave = field('Attack/Save') || field('Attack');
   const saveMatch = attackSave.match(/(\w+)\s*(?:Saving Throw|Save)/i);
-  let attackType = /none/i.test(attackSave) ? 'none' : (/attack/i.test(attackSave) ? 'attack' : (saveMatch ? 'save' : ''));
+  let attackType = /none/i.test(attackSave) ? 'none' : (/attack|ranged|melee/i.test(attackSave) ? 'attack' : (saveMatch ? 'save' : ''));
   if (!attackType) {
     const d0 = description || '';
     if (/ranged spell attack|melee spell attack|weapon attack|spell attack/i.test(d0)) attackType = 'attack';

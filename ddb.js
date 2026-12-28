@@ -944,7 +944,7 @@ spellObserver.observe(document.documentElement, { childList: true, subtree: true
 function getSpellAttackMod() {
   const m = document.body.innerText.match(/Spell Attack\s*([+-]?\d+)/i);
   if (m) return m[1];
-  const prof = (document.body.innerText.match(/Proficiency Bonus\s*([+-]?\d+)/i) || [])[1];
+  const prof = (document.body.innerText.match(/(?:Proficiency Bonus|PB)\s*([+-]?\d+)/i) || [])[1];
   const profNum = prof ? Number(prof) : 2;
   const mods = {};
   ['INT', 'WIS', 'CHA'].forEach((ab) => {

@@ -510,7 +510,13 @@ function parseHigherLevelDamage(text) {
   const step = stepM ? Number(stepM[1] || numWord[(stepM[1] || stepM[0].replace(/^\D+/, '').toLowerCase())] || 1) : 1;
   const thrM = t.match(/above\s*(\d+)(?:st|nd|rd|th)?/i);
   const threshold = thrM ? Number(thrM[1]) : null;
-  return { dice: dice, step: step || 1, threshold: threshold };
+  const fixed = [];
+  const reFixed = /(?:(\d+)(?:st|nd|rd|th)[- ]level|at (\d+)(?:st|nd|rd|th) level)[^.]*?(?:damage (?:is|increases(?: to)?))\s*(\d+d\d+)/gi;
+  let fm;
+  while ((fm = reFixed.exec(t))) {
+    fixed.push({ level: Number(fm[1] || fm[2]), dice: fm[3] });
+  }
+  return { dice: dice, step: step || 1, threshold: threshold, fixed: fixed };
 }
 
 function openSpellDialog(spell) {
@@ -575,10 +581,16 @@ function openSpellDialog(spell) {
       const baseLvl = parseInt(spell.level) || 0;
       const hl = parseHigherLevelDamage(spell.athigherlevels || '');
       if (hl && damages.length) {
-        const thr = hl.threshold !== null ? hl.threshold : baseLvl;
-        const steps = castLevel > thr ? Math.floor((castLevel - thr) / hl.step) : 0;
-        if (steps > 0) {
-          damages.forEach((d) => { d.roll = d.roll + '+' + steps + hl.dice; });
+        const fixedHit = (hl.fixed || []).filter((f) => f.level <= castLevel).sort((a, b) => b.level - a.level)[0];
+        if (fixedHit) {
+          const idx = damages[0].roll.search(/\d+d\d+/i);
+          if (idx >= 0) damages[0].roll = fixedHit.dice + damages[0].roll.slice(idx + damages[0].roll.match(/\d+d\d+/i)[0].length);
+        } else {
+          const thr = hl.threshold !== null ? hl.threshold : baseLvl;
+          const steps = castLevel > thr ? Math.floor((castLevel - thr) / hl.step) : 0;
+          if (steps > 0) {
+            damages.forEach((d) => { d.roll = d.roll + '+' + steps + hl.dice; });
+          }
         }
       }
       saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper });

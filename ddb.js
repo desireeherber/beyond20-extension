@@ -427,6 +427,12 @@ function injectButtons() {
     }
   const save = saveM ? [saveM.attr + ' Saving Throw: DC ' + saveM.dc, saveM.attr, saveM.dc] : null;
     if (atk || save) {
+      let elChk = anchor.parentNode;
+      let already = false;
+      for (let i = 0; i < 5 && elChk && !already; i++, elChk = elChk.parentElement) {
+        if (elChk.querySelector('.b20i-atk-btn')) already = true;
+      }
+      if (already) return;
       const wrap0 = document.createElement('div');
       wrap0.className = 'b20i-desc-wrap';
       const atkBonus = atk ? atk[2] : null;

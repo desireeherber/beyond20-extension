@@ -599,7 +599,9 @@ function openSpellDialog(spell) {
           }
         }
       }
-      saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper, noDesc: !includeDesc });
+      const descCb0 = ov.querySelector('#b20i-spl-desc');
+      const includeDesc0 = descCb0 ? descCb0.checked : true;
+      saveOverrides(key, { level: levelEl ? levelEl.value : undefined, atkMod: atkMod, atkBonus: atkBonus, saveDc: dc, dmgBonus: dmgBonus, damages: damages, adv: adv, whisper: whisper, noDesc: !includeDesc0 });
       if (dc) saveOverrides(storeKey('spellDc'), { saveDc: dc });
       ov.remove();
       const at = spell.attackType || (spell.saveAttr ? 'save' : (/ranged spell attack|melee spell attack|weapon attack|spell attack/i.test(spell.description || '') ? 'attack' : 'none'));
@@ -607,9 +609,7 @@ function openSpellDialog(spell) {
       const isSave = at === 'save' || !!spell.saveAttr;
       const totalAtk = isAtk && atkMod !== null && atkMod !== '' ? (Number(atkMod) + (parseInt(atkBonus) || 0)) : null;
       const bonusStr = isAtk ? (totalAtk !== null ? (totalAtk >= 0 ? '+' + totalAtk : String(totalAtk)) : '+0') : null;
-      const descCb = ov.querySelector('#b20i-spl-desc');
-      const includeDesc = descCb ? descCb.checked : true;
-      const fullDesc = includeDesc ? (spell.description + (spell.athigherlevels ? ' ' + spell.athigherlevels : '')) : '';
+      const fullDesc = includeDesc0 ? (spell.description + (spell.athigherlevels ? ' ' + spell.athigherlevels : '')) : '';
       postAttackToRoll20(spell.name, bonusStr, isSave ? (spell.saveAttr || null) : null, isSave ? dc : null, damages, isAtk && atkBonus ? atkBonus : '', '20', adv, whisper, fullDesc,
         { level: levelEl ? levelEl.options[levelEl.selectedIndex].text : spell.level, school: spell.school, castingTime: spell.castingTime, range: spell.range, components: spell.components, duration: spell.duration, athigherlevels: spell.athigherlevels || '', attackType: at });
     });

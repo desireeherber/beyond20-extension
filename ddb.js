@@ -502,7 +502,12 @@ function parseSpellPopup(el) {
   const raw = el.innerText || stripHtml(el.innerHTML);
   if (!/Casting Time/i.test(raw) || !/Components/i.test(raw)) return null;
   const header = el.querySelector('h1, h2, h3, [class*="name"], [class*="title"]');
-  const name = stripHtml(header ? header.innerHTML : '').trim() || 'Spell';
+  let name = stripHtml(header ? header.innerHTML : '').trim();
+  if (!name || name === 'Spell') {
+    const firstLine = (raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)[0]) || '';
+    if (firstLine && firstLine.length <= 60) name = firstLine;
+  }
+  if (!name) name = 'Spell';
   const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const LABELS = 'LEVEL|CASTING TIME|RANGE\\/AREA|RANGE|COMPONENTS|DURATION|SCHOOL OF MAGIC|SCHOOL|ATTACK\\/SAVE|DAMAGE\\/EFFECT';
   const nextLabel = new RegExp('^(' + LABELS + ')\\s*$', 'i');
@@ -1018,9 +1023,19 @@ function injectExtraToggle() {
   } catch (e) { console.error('[B20I] extra toggle failed', e); }
 }
 
-const spellObserver = new MutationObserver(() => {
-  const roots = document.querySelectorAll('[class*="tooltip"], [class*="popup"], [class*="popover"], [class*="modal"], [role="tooltip"], [class*="details"], [class*="spell-card"], [class*="spell-info"]');
+const spellObserver = new MutationObserver((muts) => {
+  const seen = new Set();
+  const roots = Array.from(document.querySelectorAll('[class*="tooltip"], [class*="popup"], [class*="popover"], [class*="modal"], [role="tooltip"], [class*="details"], [class*="spell-card"], [class*="spell-info"]'));
+  muts.forEach((m) => {
+    m.addedNodes.forEach((n) => {
+      if (n.nodeType === 1 && /CASTING TIME/i.test(n.innerText || '') && /COMPONENTS/i.test(n.innerText || '') && n.innerText.length < 20000) roots.push(n);
+      if (n.nodeType === 1 && n.querySelectorAll) n.querySelectorAll('div, section, aside').forEach((c) => {
+        if (/CASTING TIME/i.test(c.innerText || '') && /COMPONENTS/i.test(c.innerText || '') && (c.innerText || '').length < 20000) roots.push(c);
+      });
+    });
+  });
   roots.forEach((c) => {
+    if (seen.has(c)) return; seen.add(c);
     const spell = parseSpellPopup(c);
     if (spell && !window.__b20iSuppressHover) { console.log('[B20I] popup parsed:', spell.name, 'desc len', (spell.description || '').length); }
     if (spell && spell.description && !window.__b20iSuppressHover) {
@@ -1064,7 +1079,9 @@ function injectSpellButtons() {
   document.querySelectorAll('a[href*="/spells/"], a[class*="spell"], [class*="spell-link"] a, a[data-spell]').forEach((a) => {
     const name = (a.textContent || '').trim();
     if (!name || name.length > 60) return;
-    if (!hovered[norm(name)]) return;
+    const nn = norm(name);
+    const isHovered = hovered[nn] || Object.keys(hovered).some((h) => nn.includes(h) || (h.length > 2 && h.includes(nn)));
+    if (!isHovered) return;
     if (a.dataset.b20iSpellDone) return;
     if (!cache[norm(name)]) return;
     a.dataset.b20iSpellDone = '1';

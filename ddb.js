@@ -462,6 +462,7 @@ function injectButtons() {
       anchor.parentNode.insertBefore(wrap0, anchor);
       return;
     }
+    if (!/\.$/.test(strong.textContent.trim())) return;
     const b = document.createElement('button');
     b.className = 'b20i-desc-btn';
     b.textContent = '';

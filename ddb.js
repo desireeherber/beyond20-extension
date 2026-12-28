@@ -366,7 +366,30 @@ function injectButtons() {
     if (strong.dataset.b20iDone) return;
     const p = strong.closest('p') || strong.parentElement;
     if (!p) return;
-    const name = strong.textContent.replace(/[.\s]+$/, '').trim();
+    let name = strong.textContent.replace(/[.\s]+$/, '').trim();
+    if (!name || name.length > 80 || !/[A-Za-z]/.test(name) || /^\d/.test(name)) {
+      let el = p;
+      let fallback = '';
+      for (let i = 0; i < 6 && el && !fallback; i++) {
+        const prev = el.previousElementSibling;
+        if (prev) {
+          const s2 = prev.querySelector('strong') || (prev.tagName === 'STRONG' ? prev : null);
+          if (s2) {
+            const t = (s2.textContent || '').replace(/[.\s]+$/, '').trim();
+            if (t && t.length <= 80 && /[A-Za-z]/.test(t) && /\.$/.test((s2.textContent || '').trim())) fallback = t;
+          }
+        }
+        el = el.parentElement;
+        if (!fallback && el) {
+          const s2 = el.querySelector('strong');
+          if (s2 && s2 !== strong) {
+            const t = (s2.textContent || '').replace(/[.\s]+$/, '').trim();
+            if (t && t.length <= 80 && /\.$/.test((s2.textContent || '').trim())) fallback = t;
+          }
+        }
+      }
+      if (fallback) name = fallback;
+    }
     const clone = p.cloneNode(true);
     clone.querySelectorAll(ROLL_BTN_SEL + ', .b20i-desc-wrap, .b20i-desc-btn, .b20i-atk-btn').forEach((n) => n.remove());
     const desc = clone.innerHTML.trim();

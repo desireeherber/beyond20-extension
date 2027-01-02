@@ -1134,13 +1134,15 @@ function openCustomEntryDialog(sectionName, headerEl) {
 const __b20iRenderedCustom = {};
 function renderCustomEntries(sectionName, headerEl) {
   getCustomEntries(sectionName).then((list) => {
-    if (!headerEl) headerEl = findSectionHeader(sectionName);
+    if (!headerEl) headerEl = findSectionHeader(sectionName, true) || (document.querySelector('.b20i-created-section[data-section="' + sectionName + '"] h1, .b20i-created-section[data-section="' + sectionName + '"] h2, .b20i-created-section[data-section="' + sectionName + '"] h3, .b20i-created-section[data-section="' + sectionName + '"] h4'));
     if (!headerEl) return;
     const sig = JSON.stringify(list);
     if (__b20iRenderedCustom[sectionName] === sig && document.querySelector('.b20i-custom-entry[data-section="' + sectionName + '"]')) return;
     __b20iRenderedCustom[sectionName] = sig;
     document.querySelectorAll('.b20i-custom-entry[data-section="' + sectionName + '"]').forEach((n) => n.remove());
-    const section = headerEl.parentElement;
+    let section = headerEl.parentElement;
+    const created = document.querySelector('.b20i-created-section[data-section="' + sectionName + '"]');
+    if (created && created.contains(headerEl)) section = created;
     if (!section) return;
     list.forEach((entry, idx) => {
       const div = document.createElement('div');

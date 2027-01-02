@@ -1464,7 +1464,10 @@ function ensureSection(sectionName) {
   h.textContent = sectionName;
   h.style.cssText = 'text-transform:uppercase;border-bottom:1px solid #ccc;margin:12px 0 6px 0;';
   div.appendChild(h);
-  host.appendChild(div);
+  const laHeader = findSectionHeader('LEGENDARY ACTIONS', true);
+  const laSection = laHeader ? (laHeader.closest('.b20i-created-section') || laHeader.parentElement) : null;
+  if (laSection && laSection.parentElement === host) host.insertBefore(div, laSection);
+  else host.appendChild(div);
   return h;
 }
 

@@ -1301,12 +1301,17 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
 
 function entryContainerOf(strong) {
   let el = strong.parentElement;
-  for (let i = 0; i < 5 && el; i++, el = el.parentElement) {
-    const others = Array.from(el.querySelectorAll('strong')).filter((s) => s !== strong && /\.$/.test((s.textContent || '').trim()) && (s.textContent || '').trim().length < 80);
-    if (others.length) break;
-    if (el.textContent && el.textContent.length > strong.textContent.length + 20) return el;
+  let best = el;
+  for (let i = 0; i < 6 && el; i++) {
+    const len = (el.textContent || '').length;
+    const parent = el.parentElement;
+    if (!parent) break;
+    const plen = (parent.textContent || '').length;
+    if (len > (strong.textContent || '').length + 20) best = el;
+    if (plen > len * 1.9) break;
+    el = parent;
   }
-  return strong.parentElement;
+  return best || strong.parentElement;
 }
 
 function applyEdits() {

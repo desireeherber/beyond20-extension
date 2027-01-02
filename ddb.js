@@ -84,7 +84,7 @@ function openRollDialog(opts) {
     if (saved) {
       if (saved.bonus !== undefined && saved.bonus !== null) opts.bonus = saved.bonus;
       if (saved.saveDc) { opts.saveDc = saved.saveDc; opts.saveAttr = saved.saveAttr || opts.saveAttr; }
-      if (saved.damages && opts.desc) { const dt = String(opts.desc); opts.damages = saved.damages.filter((d) => (d.roll && dt.replace(/\s+/g, '').includes(d.roll)) || (d.type && new RegExp(d.type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(dt))); }
+      if (saved.damages && saved.damages.length && opts.desc) { const dt = String(opts.desc); const f = saved.damages.filter((d) => (d.roll && dt.replace(/\s+/g, '').includes(d.roll)) || (d.type && new RegExp(d.type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(dt))); if (f.length) opts.damages = f; }
     if (saved.extraMod) opts.extraMod = saved.extraMod;
     if (saved.crit) opts.crit = saved.crit;
     if (saved.adv) opts.adv = saved.adv;

@@ -1434,6 +1434,7 @@ function applyBAReactVisibility() {
   [['BONUS ACTIONS', showBonusActions], ['REACTIONS', showReactions], ['LEGENDARY ACTIONS', showLegendaryActions]].forEach(([sec, on]) => {
     const created = document.querySelector('.b20i-created-section[data-section="' + sec + '"]');
     if (created) created.style.display = on ? '' : 'none';
+    document.querySelectorAll('.b20i-custom-entry[data-section="' + sec + '"]').forEach((el) => { el.style.display = on ? '' : 'none'; });
     if (on) ensureSection(sec);
   });
   applyControlsVisibility();

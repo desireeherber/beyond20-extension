@@ -1347,7 +1347,7 @@ function applyEdits() {
       if (!strongs.length) strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && !s.closest('.b20i-edit-entry') && [origName, e.name].some((n) => entryIdOf(s.textContent) === entryIdOf(n)));
       strongs.forEach((strong) => {
         if (strong.closest('.b20i-edit-entry')) return;
-        const container = strong.parentElement;
+        const container = entryContainerOf(strong);
         if (!container) return;
         let overlay = document.querySelector('.b20i-edit-entry[data-edit-key="' + origName + '"]');
         if (!overlay) {
@@ -1379,7 +1379,7 @@ function applyEdits() {
       else ov.style.display = showEdits ? '' : 'none';
     });
     const strongs = Array.from(document.querySelectorAll('strong')).filter((s) => s.dataset.b20iEditKey && !s.closest('.b20i-edit-entry'));
-    strongs.forEach((s) => { const cont = s.parentElement; if (cont && map[s.dataset.b20iEditKey]) cont.style.display = showEdits ? 'none' : ''; });
+    strongs.forEach((s) => { const cont = entryContainerOf(s); if (cont && map[s.dataset.b20iEditKey]) cont.style.display = showEdits ? 'none' : ''; });
   });
   applyControlsVisibility();
 }

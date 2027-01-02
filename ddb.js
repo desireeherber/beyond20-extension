@@ -1245,6 +1245,7 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
           ev.preventDefault();
           ev.stopPropagation();
           const m = await getEdits();
+          const e = m[origName] || {};
           delete m[origName];
           const key = 'b20i-edits|' + currentMonster();
           window.__b20iEdits = window.__b20iEdits || {};
@@ -1252,6 +1253,20 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
           try { await browser.storage.sync.set({ [key]: m }); } catch (e) {}
           try { await browser.storage.local.set({ [key]: m }); } catch (e) {}
           ov.remove();
+          const strongs = Array.from(document.querySelectorAll('strong')).filter((s) => s.dataset.b20iEditKey === origName || (!s.classList.contains('b20i-custom-name') && [origName, e.name].some((n) => (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === String(n || '').toLowerCase())));
+          strongs.forEach((strong) => {
+            strong.textContent = (e.origName || origName) + '.';
+            const container = strong.parentElement;
+            if (container) {
+              container.style.color = '';
+              const keep = [strong];
+              container.querySelectorAll('.b20i-atk-btn, .b20i-desc-wrap, .b20i-edit-btn').forEach((b) => keep.push(b));
+              container.innerHTML = '';
+              keep.forEach((k) => container.appendChild(k));
+              container.appendChild(document.createTextNode(' ' + (e.origBody || '')));
+              strong.style.color = '';
+            }
+          });
           applyEdits();
           refreshButtonsFor(origName);
           setTimeout(() => injectButtons(), 50);

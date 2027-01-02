@@ -1520,8 +1520,12 @@ function applyBAReactVisibility() {
     const created = document.querySelector('.b20i-created-section[data-section="' + sec + '"]');
     if (created) return created;
     const h = findSectionHeader(sec, true);
-    return h ? h.parentElement : null;
-  };
+    if (!h) return null;
+    let el = h.parentElement;
+    while (el && el.parentElement && el.parentElement !== document.body && el.parentElement.children.length > 1 && !el.parentElement.querySelector(':scope > h1,h2,h3,h4')) {
+      el = el.parentElement;
+    }
+    return el;
   const blocks = canon.map(secBlock).filter(Boolean);
   if (blocks.length >= 1) {
     const host = blocks[0].parentElement;

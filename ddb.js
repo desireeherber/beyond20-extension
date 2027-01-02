@@ -462,7 +462,7 @@ function injectButtons() {
       rb0.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const curPlain = ((strong.parentElement ? strong.parentElement.textContent : '') || plain).replace(/✏️|🗑|📋|⚡|➕/g, '').replace(/\s{2,}/g, ' ').trim();
+        const curPlain = ((entryContainerOf(strong).textContent || strong.parentElement.textContent || '') || plain).replace(/✏️|🗑|📋|⚡|➕/g, '').replace(/\s{2,}/g, ' ').trim();
         console.log('[B20I] roll click', name, 'showEdits=', showEdits, 'text=', curPlain.slice(0, 120));
         const curAtk = curPlain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
         const curSave = parseSaveInfo(curPlain);

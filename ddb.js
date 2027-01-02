@@ -1336,6 +1336,12 @@ function applyEdits() {
             keep.forEach((k) => container.appendChild(k));
             container.appendChild(document.createTextNode(' ' + targetBody));
             container.style.color = color;
+            const full = (container.textContent || '').replace(/\s+/g, ' ').trim();
+            if (full.length > 40) {
+              document.querySelectorAll('div, p').forEach((n) => {
+                if (n !== container && !container.contains(n) && n.contains(strong) === false && (n.textContent || '').replace(/\s+/g, ' ').trim() === full && n.offsetParent === null) n.remove();
+              });
+            }
           };
           if (showEdits) {
             container.style.color = EDIT_COLOR;

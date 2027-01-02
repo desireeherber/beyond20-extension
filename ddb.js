@@ -454,7 +454,7 @@ function injectButtons() {
       rb0.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const curPlain = (strong.parentElement ? strong.parentElement.textContent : plain) || plain;
+        const curPlain = ((strong.parentElement ? strong.parentElement.textContent : '') + ' ' + plain).trim() || plain;
         const curAtk = curPlain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
         const curSave = parseSaveInfo(curPlain);
         const curHit = curPlain.search(/Hit:/i);

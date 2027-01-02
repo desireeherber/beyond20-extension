@@ -1299,6 +1299,16 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
 
 }
 
+function entryContainerOf(strong) {
+  let el = strong.parentElement;
+  for (let i = 0; i < 5 && el; i++, el = el.parentElement) {
+    const others = Array.from(el.querySelectorAll('strong')).filter((s) => s !== strong && /\.$/.test((s.textContent || '').trim()) && (s.textContent || '').trim().length < 80);
+    if (others.length) break;
+    if (el.textContent && el.textContent.length > strong.textContent.length + 20) return el;
+  }
+  return strong.parentElement;
+}
+
 function applyEdits() {
   if (location.pathname.indexOf('/monsters/') === -1) return;
   getEdits().then((map) => {
@@ -1311,7 +1321,7 @@ function applyEdits() {
       console.log('[B20I] applyEdit', origName, '->', targetName, 'matched', strongs.length);
       strongs.forEach((strong) => {
         strong.textContent = targetName.endsWith('.') ? targetName : targetName + '.';
-        const container = strong.parentElement;
+        const container = entryContainerOf(strong);
         if (container) {
           const setBody = (color) => {
             const keep = [];

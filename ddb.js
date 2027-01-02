@@ -1515,16 +1515,19 @@ function applyBAReactVisibility() {
     document.querySelectorAll('.b20i-custom-entry[data-section="' + sec + '"]').forEach((el) => { el.style.display = on ? '' : 'none'; });
     if (on) ensureSection(sec);
   });
-  const order = ['BONUS ACTIONS', 'REACTIONS', 'LEGENDARY ACTIONS'];
-  const created = order.map((s) => document.querySelector('.b20i-created-section[data-section="' + s + '"]')).filter(Boolean);
-  if (created.length >= 1) {
-    const host = created[0].parentElement;
-    const laHeader = findSectionHeader('LEGENDARY ACTIONS', true);
-    const laSection = laHeader ? (laHeader.closest('.b20i-created-section') || laHeader.parentElement) : null;
-    created.forEach((c) => {
-      if (laSection && laSection.parentElement === host) host.insertBefore(c, laSection);
-      else host.appendChild(c);
-    });
+  const canon = ['ACTIONS', 'BONUS ACTIONS', 'REACTIONS', 'LEGENDARY ACTIONS'];
+  const secBlock = (sec) => {
+    const created = document.querySelector('.b20i-created-section[data-section="' + sec + '"]');
+    if (created) return created;
+    const h = findSectionHeader(sec, true);
+    return h ? h.parentElement : null;
+  };
+  const blocks = canon.map(secBlock).filter(Boolean);
+  if (blocks.length >= 1) {
+    const host = blocks[0].parentElement;
+    if (host && blocks.every((b) => b.parentElement === host)) {
+      canon.forEach((sec) => { const b = secBlock(sec); if (b && b.parentElement === host) host.appendChild(b); });
+    }
   }
   applyControlsVisibility();
 }

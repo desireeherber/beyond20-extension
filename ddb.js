@@ -1526,6 +1526,7 @@ function applyBAReactVisibility() {
       el = el.parentElement;
     }
     return el;
+  };
   const blocks = canon.map(secBlock).filter(Boolean);
   if (blocks.length >= 1) {
     const host = blocks[0].parentElement;

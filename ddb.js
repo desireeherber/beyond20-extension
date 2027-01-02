@@ -1299,14 +1299,13 @@ function applyEdits() {
         const container = strong.parentElement;
         if (container) {
           const setBody = (color) => {
-            const p = container.tagName === 'P' && container.contains(strong) ? container : (container.querySelector('p') || container);
             const keep = [];
-            if (p.contains(strong)) keep.push(strong);
-            p.querySelectorAll('.b20i-atk-btn, .b20i-desc-wrap, .b20i-edit-btn').forEach((b) => keep.push(b));
-            p.innerHTML = '';
-            keep.forEach((k) => p.appendChild(k));
-            p.appendChild(document.createTextNode(' ' + targetBody));
-            p.style.color = color;
+            if (container.contains(strong)) keep.push(strong);
+            container.querySelectorAll('.b20i-atk-btn, .b20i-desc-wrap, .b20i-edit-btn').forEach((b) => keep.push(b));
+            container.innerHTML = '';
+            keep.forEach((k) => container.appendChild(k));
+            container.appendChild(document.createTextNode(' ' + targetBody));
+            container.style.color = color;
           };
           if (showEdits) {
             container.style.color = EDIT_COLOR;

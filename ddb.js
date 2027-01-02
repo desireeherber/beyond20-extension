@@ -416,6 +416,12 @@ function injectButtons() {
     if (/^[\d+\-–()d\s]+$/i.test(name)) return;
     if (name.endsWith(':')) return;
     if (!/\.$/.test(strong.textContent.trim()) && !strong.classList.contains('b20i-custom-name')) return;
+    if (!strong.classList.contains('b20i-custom-name')) {
+      const raw = strong.textContent.trim();
+      if (/^\d+d\d+/i.test(raw)) return;
+      if (/\bdamage\b/i.test(raw) && raw.length < 60) return;
+      if (/^(DC|Hit|Attack|Save)\b/i.test(raw)) return;
+    }
     const btn = p.querySelector(ROLL_BTN_SEL);
     const anchor = btn || strong;
     if (anchor.parentNode.querySelector(':scope > .b20i-desc-btn, :scope > div > .b20i-desc-btn')) return;
@@ -496,6 +502,12 @@ function injectButtons() {
       return;
     }
     if (!/\.$/.test(strong.textContent.trim()) && !strong.classList.contains('b20i-custom-name')) return;
+    if (!strong.classList.contains('b20i-custom-name')) {
+      const raw = strong.textContent.trim();
+      if (/^\d+d\d+/i.test(raw)) return;
+      if (/\bdamage\b/i.test(raw) && raw.length < 60) return;
+      if (/^(DC|Hit|Attack|Save)\b/i.test(raw)) return;
+    }
     const b = document.createElement('button');
     b.className = 'b20i-desc-btn';
     b.textContent = '';

@@ -459,10 +459,7 @@ function injectButtons() {
       rb0.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        let curPlain = (strong.parentElement ? strong.parentElement.textContent : '').trim() || plain;
-        const liveHit = curPlain.search(/Hit:/i);
-        const liveDmg = parseDamageParts(liveHit >= 0 ? curPlain.slice(liveHit) : curPlain);
-        if (!liveDmg.length && plain !== curPlain) curPlain = plain;
+        const curPlain = (strong.parentElement ? strong.parentElement.textContent : '').trim() || plain;
         const curAtk = curPlain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
         const curSave = parseSaveInfo(curPlain);
         const curHit = curPlain.search(/Hit:/i);

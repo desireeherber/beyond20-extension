@@ -1387,16 +1387,16 @@ function applyEdits() {
           const s2 = document.createElement('strong');
           s2.className = 'b20i-custom-name';
           s2.dataset.b20iEditKey = entryIdOf(origName);
-          s2.textContent = (e.name || origName) + '.';
-          s2.style.color = EDIT_COLOR;
-          const p2 = document.createElement('p');
-          p2.textContent = ' ' + (e.body || '');
-          p2.style.color = EDIT_COLOR;
           overlay.appendChild(s2);
+          const p2 = document.createElement('p');
           overlay.appendChild(p2);
           host.insertBefore(overlay, container.nextSibling);
-          addEditButton(s2, origName, () => e.body || '', false, null, null, -1);
+          addEditButton(s2, origName, () => (overlay.querySelector('p') || {}).textContent || '', false, null, null, -1);
         }
+        const s2 = overlay.querySelector('strong');
+        const p2 = overlay.querySelector('p');
+        if (s2) { s2.textContent = (e.name || origName) + '.'; s2.style.color = EDIT_COLOR; }
+        if (p2) { p2.textContent = ' ' + (e.body || ''); p2.style.color = EDIT_COLOR; }
         overlay.style.display = showEdits ? '' : 'none';
         container.style.display = showEdits ? 'none' : '';
       });

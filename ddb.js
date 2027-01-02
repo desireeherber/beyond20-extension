@@ -1325,7 +1325,11 @@ function applyEdits() {
 function applyControlsVisibility() {
   document.querySelectorAll('.b20i-sec-add').forEach((b) => { b.style.display = showControls ? '' : 'none'; });
   document.querySelectorAll('.b20i-edit-btn').forEach((b) => { b.style.display = (showControls && showEdits) ? '' : 'none'; });
-  document.querySelectorAll('.b20i-custom-entry').forEach((el) => { el.style.display = showEdits ? '' : 'none'; });
+  document.querySelectorAll('.b20i-custom-entry').forEach((el) => {
+    const sec = el.dataset.section || '';
+    const secOn = sec === 'BONUS ACTIONS' ? showBonusActions : sec === 'REACTIONS' ? showReactions : sec === 'LEGENDARY ACTIONS' ? showLegendaryActions : true;
+    el.style.display = (showEdits && secOn) ? '' : 'none';
+  });
   const ed = document.getElementById('b20i-edits-toggle');
   if (ed) ed.style.display = 'inline-flex';
   const ct = document.getElementById('b20i-controls-toggle');

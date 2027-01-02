@@ -1338,12 +1338,12 @@ function applyEdits() {
             keep.forEach((k) => container.appendChild(k));
             container.appendChild(document.createTextNode(' ' + targetBody));
             container.style.color = color;
-            const full = (container.textContent || '').replace(/\s+/g, ' ').trim();
-            if (full.length > 40) {
-              document.querySelectorAll('div, p').forEach((n) => {
-                if (n !== container && !container.contains(n) && n.contains(strong) === false && (n.textContent || '').replace(/\s+/g, ' ').trim() === full && n.offsetParent === null) n.remove();
-              });
-            }
+            const nameKey = (strong.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase();
+            document.querySelectorAll('div, p').forEach((n) => {
+              if (n === container || container.contains(n) || n.contains(container)) return;
+              const s2 = n.querySelector('strong');
+              if (s2 && (s2.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === nameKey && (n.textContent || '').length > 40) n.remove();
+            });
           };
           if (showEdits) {
             container.style.color = EDIT_COLOR;

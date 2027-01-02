@@ -1325,6 +1325,7 @@ function applyEdits() {
 }
 
 function applyControlsVisibility() {
+  console.log('[B20I] applyControlsVisibility showControls=', showControls, 'showEdits=', showEdits, 'customEntries=', document.querySelectorAll('.b20i-custom-entry').length);
   document.querySelectorAll('.b20i-sec-add').forEach((b) => { b.style.display = showControls ? '' : 'none'; });
   document.querySelectorAll('.b20i-edit-btn').forEach((b) => { b.style.display = (showControls && showEdits) ? '' : 'none'; });
   document.querySelectorAll('.b20i-custom-entry').forEach((el) => {

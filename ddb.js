@@ -1485,6 +1485,17 @@ function applyBAReactVisibility() {
     document.querySelectorAll('.b20i-custom-entry[data-section="' + sec + '"]').forEach((el) => { el.style.display = on ? '' : 'none'; });
     if (on) ensureSection(sec);
   });
+  const order = ['BONUS ACTIONS', 'REACTIONS', 'LEGENDARY ACTIONS'];
+  const created = order.map((s) => document.querySelector('.b20i-created-section[data-section="' + s + '"]')).filter(Boolean);
+  if (created.length > 1) {
+    const host = created[0].parentElement;
+    const laHeader = findSectionHeader('LEGENDARY ACTIONS', true);
+    const laSection = laHeader ? (laHeader.closest('.b20i-created-section') || laHeader.parentElement) : null;
+    created.forEach((c) => {
+      if (laSection && laSection.parentElement === host) host.insertBefore(c, laSection);
+      else host.appendChild(c);
+    });
+  }
   applyControlsVisibility();
 }
 

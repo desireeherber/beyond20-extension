@@ -358,6 +358,37 @@ function injectToggle() {
     info.style.cssText = 'margin-left:14px;cursor:pointer;background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;font-size:12px;';
     info.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openInfoDialog(); });
     wrap.appendChild(info);
+    if (location.pathname.indexOf('/monsters/') !== -1 && !document.getElementById('b20i-copy-sheet')) {
+      const cp = document.createElement('button');
+      cp.id = 'b20i-copy-sheet';
+      cp.textContent = '📋 Copy edits & additions';
+      cp.title = 'Copy all custom (green) entries and edits (purple) of this creature as JSON';
+      cp.style.cssText = 'margin-left:8px;cursor:pointer;background:#2b6cb0;color:#fff;border:none;border-radius:4px;padding:2px 8px;font-size:12px;';
+      cp.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const data = {};
+        const mon = currentMonster();
+        const edits = await getEdits();
+        const ekey = 'b20i-edits|' + mon;
+        if (Object.keys(edits).length) data[ekey] = edits;
+        for (const sec of CUSTOM_SECTIONS) {
+          const list = await getCustomEntries(sec);
+          if (list.length) data['b20i-custom|' + mon + '|' + sec] = list;
+        }
+        const cs = await getCreatureSpells();
+        if (cs.length) data['b20i-cspells|' + mon] = cs;
+        const payload = JSON.stringify({ app: 'b2r20mr', version: 1, monster: mon, data }, null, 2);
+        try {
+          await navigator.clipboard.writeText(payload);
+          cp.textContent = '✓ copied';
+          setTimeout(() => { cp.textContent = '📋 Copy edits & additions'; }, 1500);
+        } catch (err) {
+          prompt('Copy failed, copy manually:', payload);
+        }
+      });
+      wrap.appendChild(cp);
+    }
   }
   const cb = wrap.querySelector('#b20i-popup-cb');
   const knob = wrap.querySelector('span');

@@ -1353,8 +1353,10 @@ function applyEdits() {
             const nameKey = (strong.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase();
             document.querySelectorAll('div, p').forEach((n) => {
               if (n === container || container.contains(n) || n.contains(container)) return;
+              const t = (n.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
               const s2 = n.querySelector('strong');
-              if (s2 && (s2.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === nameKey && (n.textContent || '').length > 40) n.remove();
+              const s2Key = s2 ? (s2.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() : '';
+              if (t.length > 40 && (t.indexOf(nameKey) === 0 || s2Key === nameKey)) n.remove();
             });
           };
           if (showEdits) {

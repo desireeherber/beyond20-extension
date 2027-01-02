@@ -460,11 +460,13 @@ function injectButtons() {
         ev.preventDefault();
         ev.stopPropagation();
         const curPlain = ((strong.parentElement ? strong.parentElement.textContent : '') || plain).replace(/✏️|🗑|📋|⚡|➕/g, '').replace(/\s{2,}/g, ' ').trim();
+        console.log('[B20I] roll click', name, 'showEdits=', showEdits, 'text=', curPlain.slice(0, 120));
         const curAtk = curPlain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
         const curSave = parseSaveInfo(curPlain);
         const curHit = curPlain.search(/Hit:/i);
         const curDmgText = curHit >= 0 ? curPlain.slice(curHit) : curPlain;
         const damages = parseDamageParts(curDmgText);
+        console.log('[B20I] parsed damages', JSON.stringify(damages));
         const curBonus = curAtk ? curAtk[2] : atkBonus;
         const descForMsg = curAtk ? trailingDesc(curPlain) : curPlain;
         if (!popupsEnabled) {

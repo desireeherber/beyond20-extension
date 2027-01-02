@@ -1521,7 +1521,12 @@ function sectionBlockAnywhere(sec) {
   const h = nativeSectionHeader(sec);
   if (!h) return null;
   let el = h;
-  while (el.parentElement && el.parentElement !== document.body) el = el.parentElement;
+  while (el.parentElement && el.parentElement !== document.body) {
+    const parent = el.parentElement;
+    const siblingHeaders = Array.from(parent.querySelectorAll('h1,h2,h3,h4,h5,h6,div,span,p,section')).filter((c) => !el.contains(c) && c.children.length <= 2 && ['ACTIONS', 'BONUS ACTIONS', 'REACTIONS', 'LEGENDARY ACTIONS', 'TRAITS'].indexOf(headerTextOf(c)) !== -1);
+    if (siblingHeaders.length) break;
+    el = parent;
+  }
   return el;
 }
 

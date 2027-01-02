@@ -402,6 +402,7 @@ function injectButtons() {
     const anchor = btn || strong;
     if (anchor.parentNode.querySelector(':scope > .b20i-desc-btn, :scope > div > .b20i-desc-btn')) return;
     strong.dataset.b20iDone = '1';
+    addEditButton(anchor, name, () => (p.textContent || '').replace(new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?\\s*'), ''), false, null, null, -1);
     let plain = p.textContent || '';
     let atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
     let saveM = parseSaveInfo(plain);
@@ -1120,6 +1121,7 @@ function renderCustomEntries(sectionName, headerEl) {
       p.style.color = '#3d9e4f';
       div.appendChild(strong);
       div.appendChild(p);
+      addEditButton(strong, entry.name, () => entry.body, true, sectionName, headerEl, idx);
       section.appendChild(div);
     });
     injectButtons();
@@ -1145,6 +1147,98 @@ function injectSectionAddButtons() {
     header.appendChild(plus);
     renderCustomEntries(sec, header);
   });
+}
+
+
+const EDIT_COLOR = '#5e35b1';
+
+async function getEdits() {
+  const key = 'b20i-edits|' + currentMonster();
+  let map = {};
+  try { const r = await browser.storage.sync.get({ [key]: {} }); map = r[key] || {}; } catch (e) {}
+  if (!Object.keys(map).length) { try { const r2 = await browser.storage.local.get({ [key]: {} }); map = r2[key] || {}; } catch (e) {} }
+  if (!Object.keys(map).length) map = (window.__b20iEdits || {})[currentMonster()] || {};
+  return map;
+}
+
+async function saveEdit(origName, name, body) {
+  const key = 'b20i-edits|' + currentMonster();
+  const map = await getEdits();
+  map[origName] = { name: name, body: body };
+  window.__b20iEdits = window.__b20iEdits || {};
+  window.__b20iEdits[currentMonster()] = map;
+  try { await browser.storage.sync.set({ [key]: map }); } catch (e) {}
+  try { await browser.storage.local.set({ [key]: map }); } catch (e) {}
+}
+
+function openEditDialog(origName, curName, curBody, isCustom, sectionName, headerEl, idx) {
+  const old = document.getElementById('b20i-edit-dialog');
+  if (old) old.remove();
+  const ov = document.createElement('div');
+  ov.id = 'b20i-edit-dialog';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:360px;max-width:520px;font:14px sans-serif;border:2px solid #1b5e20;';
+  box.innerHTML = '<div style="font-weight:bold;margin-bottom:10px;">Edit ' + curName + '</div>' +
+    '<div style="margin-bottom:8px;"><b>Name:</b> <input id="b20i-ed-name" value="' + String(curName).replace(/"/g, '&quot;') + '" style="width:100%;background:#000;color:#eee;border:1px solid #666;padding:3px;"></div>' +
+    '<div style="margin-bottom:8px;"><b>Description:</b><textarea id="b20i-ed-body" rows="6" style="width:100%;background:#000;color:#eee;border:1px solid #666;padding:3px;">' + String(curBody).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</textarea></div>' +
+    '<div style="text-align:right;"><button id="b20i-ed-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-ed-save" style="background:#1b5e20;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Save</button></div>';
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  ov.querySelector('#b20i-ed-cancel').addEventListener('click', () => ov.remove());
+  ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+  ov.querySelector('#b20i-ed-save').addEventListener('click', async () => {
+    const name = (ov.querySelector('#b20i-ed-name').value || '').trim();
+    const body = (ov.querySelector('#b20i-ed-body').value || '').trim();
+    if (!name || !body) { alert('Name and description required.'); return; }
+    if (isCustom) {
+      const list = await getCustomEntries(sectionName);
+      list[idx] = { name: name, body: body };
+      await setCustomEntries(sectionName, list);
+      renderCustomEntries(sectionName, headerEl);
+    } else {
+      await saveEdit(origName, name, body);
+      applyEdits();
+    }
+    ov.remove();
+    setTimeout(() => injectButtons(), 50);
+  });
+}
+
+function applyEdits() {
+  if (location.pathname.indexOf('/monsters/') === -1) return;
+  getEdits().then((map) => {
+    Object.keys(map).forEach((origName) => {
+      const e = map[origName];
+      const strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === origName.toLowerCase());
+      strongs.forEach((strong) => {
+        strong.textContent = e.name.endsWith('.') ? e.name : e.name + '.';
+        const container = strong.parentElement;
+        if (container) {
+          container.style.color = EDIT_COLOR;
+          const p = container.tagName === 'P' ? container : container.querySelector('p');
+          if (p) { p.textContent = ' ' + e.body; p.style.color = EDIT_COLOR; }
+          strong.style.color = EDIT_COLOR;
+        }
+      });
+    });
+  });
+}
+
+function addEditButton(anchor, origName, getBody, isCustom, sectionName, headerEl, idx) {
+  if (!anchor || !anchor.parentNode) return;
+  if (anchor.parentNode.querySelector(':scope > .b20i-edit-btn, :scope > div > .b20i-edit-btn')) return;
+  const ed = document.createElement('button');
+  ed.className = 'b20i-edit-btn';
+  ed.textContent = '✏️';
+  ed.title = 'Edit ' + origName;
+  ed.style.cssText = 'cursor:pointer;background:none;border:none;font-size:11px;margin-left:4px;padding:0;vertical-align:middle;';
+  ed.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    openEditDialog(origName, origName, getBody(), isCustom, sectionName, headerEl, idx);
+  });
+  anchor.parentNode.insertBefore(ed, anchor.nextSibling);
 }
 
 const spellObserver = new MutationObserver((muts) => {
@@ -1237,7 +1331,7 @@ document.addEventListener('mouseover', () => {
 
 const btnObserver = new MutationObserver(() => { injectButtons(); injectToggle(); injectSpellButtons(); });
 btnObserver.observe(document.documentElement, { childList: true, subtree: true });
-setInterval(() => { injectButtons(); injectToggle(); injectExtraToggle(); injectSpellButtons(); injectSpellPageButton(); injectCreatureSpellMenu(); injectSectionAddButtons(); }, 1000);
+setInterval(() => { injectButtons(); injectToggle(); injectExtraToggle(); injectSpellButtons(); injectSpellPageButton(); injectCreatureSpellMenu(); injectSectionAddButtons(); applyEdits(); }, 1000);
 
 console.log('[B20I] ddb listener loaded on ' + location.href);
 

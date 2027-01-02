@@ -1230,10 +1230,33 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
   box.innerHTML = '<div style="font-weight:bold;margin-bottom:10px;">Edit ' + curName + '</div>' +
     '<div style="margin-bottom:8px;"><b>Name:</b> <input id="b20i-ed-name" value="' + String(curName).replace(/"/g, '&quot;') + '" style="width:100%;background:#000;color:#eee;border:1px solid #666;padding:3px;"></div>' +
     '<div style="margin-bottom:8px;"><b>Description:</b><textarea id="b20i-ed-body" rows="6" style="width:100%;background:#000;color:#eee;border:1px solid #666;padding:3px;">' + String(curBody).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</textarea></div>' +
-    '<div style="text-align:right;"><button id="b20i-ed-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-ed-save" style="background:#1b5e20;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;margin-right:8px;">Save</button><button id="b20i-ed-send" style="background:#c0392b;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Send to Roll20</button></div>';
+    '<div style="text-align:right;"><button id="b20i-ed-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-ed-remove" style="background:#7a1f1f;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;margin-right:8px;display:none;">Remove edit</button><button id="b20i-ed-save" style="background:#1b5e20;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Save</button></div>';
   ov.appendChild(box);
   document.body.appendChild(ov);
   ov.querySelector('#b20i-ed-cancel').addEventListener('click', () => ov.remove());
+  if (!isCustom) {
+    getEdits().then((map) => {
+      if (map[origName]) {
+        const rb = ov.querySelector('#b20i-ed-remove');
+        rb.style.display = '';
+        rb.addEventListener('click', async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const m = await getEdits();
+          delete m[origName];
+          const key = 'b20i-edits|' + currentMonster();
+          window.__b20iEdits = window.__b20iEdits || {};
+          window.__b20iEdits[currentMonster()] = m;
+          try { await browser.storage.sync.set({ [key]: m }); } catch (e) {}
+          try { await browser.storage.local.set({ [key]: m }); } catch (e) {}
+          ov.remove();
+          applyEdits();
+          refreshButtonsFor(origName);
+          setTimeout(() => injectButtons(), 50);
+        });
+      }
+    });
+  }
   ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
   ov.querySelector('#b20i-ed-save').addEventListener('click', async () => {
     const name = (ov.querySelector('#b20i-ed-name').value || '').trim();
@@ -1256,42 +1279,7 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
     refreshButtonsFor(origName);
     setTimeout(() => injectButtons(), 50);
   });
-  ov.querySelector('#b20i-ed-send').addEventListener('click', async () => {
-    const name = (ov.querySelector('#b20i-ed-name').value || '').trim();
-    const body = (ov.querySelector('#b20i-ed-body').value || '').trim();
-    if (!name || !body) { alert('Name and description required.'); return; }
-    const cleanBody = String(body).replace(/✏️|🗑|📋|⚡|➕/g, '').replace(/\s{2,}/g, ' ').trim();
-    if (isCustom) {
-      const list = await getCustomEntries(sectionName);
-      list[idx] = { name: name, body: cleanBody };
-      await setCustomEntries(sectionName, list);
-      renderCustomEntries(sectionName, headerEl);
-    } else {
-      await saveEdit(origName, name, cleanBody);
-      await saveEdit(origName, name, cleanBody);
-      applyEdits();
-      applyEdits();
-    }
-    ov.remove();
-    refreshButtonsFor(name);
-    refreshButtonsFor(origName);
-    setTimeout(() => injectButtons(), 50);
-    const atk = body.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
-    const sv = parseSaveInfo(body);
-    const damages = parseDamageParts(body);
-    postAttackToRoll20(name.replace(/\.$/, ''), atk ? (Number(atk[2]) >= 0 ? '+' + atk[2] : atk[2]) : null, sv ? sv.attr : null, sv ? sv.dc : null, damages, '', '20', 'normal', false, body);
-  });
-}
 
-function refreshButtonsFor(name) {
-  const nn = String(name || '').replace(/[.\s]+$/, '').trim().toLowerCase();
-  document.querySelectorAll('strong').forEach((s) => {
-    if ((s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === nn) {
-      delete s.dataset.b20iDone;
-      const c = s.parentElement;
-      if (c) c.querySelectorAll('.b20i-atk-btn, .b20i-desc-btn, .b20i-desc-wrap, .b20i-edit-btn').forEach((b) => b.remove());
-    }
-  });
 }
 
 function applyEdits() {

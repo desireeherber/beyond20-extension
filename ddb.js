@@ -1361,17 +1361,17 @@ function injectMoreToggles() {
           applyEdits();
         });
       };
-      mk('b20i-controls-toggle', 'Show controls:', () => showControls, (v) => {
-        showControls = v;
-        try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-controls': v }); } catch (err) {}
-      });
       mk('b20i-edits-toggle', 'Show edits:', () => showEdits, (v) => {
         showEdits = v;
-        if (!v) {
+        if (v) {
           showControls = false;
           try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-controls': false }); } catch (err) {}
         }
         try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-edits': v }); } catch (err) {}
+      });
+      mk('b20i-controls-toggle', 'Show controls:', () => showControls, (v) => {
+        showControls = v;
+        try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-controls': v }); } catch (err) {}
       });
       applyControlsVisibility();
     } else {

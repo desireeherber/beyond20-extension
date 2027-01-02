@@ -1216,6 +1216,7 @@ async function getEdits() {
 async function saveEdit(origName, name, body) {
   const key = 'b20i-edits|' + currentMonster();
   const map = await getEdits();
+  origName = entryIdOf(origName);
   if (!map[origName]) {
     const strong = Array.from(document.querySelectorAll('strong')).find((s) => !s.classList.contains('b20i-custom-name') && (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === origName.toLowerCase());
     let origBody = '';
@@ -1269,7 +1270,7 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
           ov.remove();
           document.querySelectorAll('.b20i-edit-entry[data-edit-key="' + origName + '"]').forEach((n) => n.remove());
           document.querySelectorAll('strong').forEach((s) => {
-            if (s.dataset.b20iEditKey === origName && !s.closest('.b20i-edit-entry')) {
+            if (s.dataset.b20iEditKey === entryIdOf(origName) && !s.closest('.b20i-edit-entry')) {
               const c = s.parentElement;
               if (c) c.style.display = '';
             }
@@ -1318,6 +1319,10 @@ function dedupeSentences(text) {
   }).join(' ');
 }
 
+function entryIdOf(text) {
+  return String(text || '').trim().toLowerCase();
+}
+
 function entryContainerOf(strong) {
   let el = strong.parentElement;
   let best = el;
@@ -1338,8 +1343,8 @@ function applyEdits() {
   getEdits().then((map) => {
     Object.keys(map).forEach((origName) => {
       const e = map[origName];
-      let strongs = Array.from(document.querySelectorAll('strong')).filter((s) => s.dataset.b20iEditKey === origName);
-      if (!strongs.length) strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && !s.closest('.b20i-edit-entry') && [origName, e.name].some((n) => (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === String(n || '').toLowerCase()));
+      let strongs = Array.from(document.querySelectorAll('strong')).filter((s) => s.dataset.b20iEditKey === entryIdOf(origName));
+      if (!strongs.length) strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && !s.closest('.b20i-edit-entry') && [origName, e.name].some((n) => entryIdOf(s.textContent) === entryIdOf(n)));
       strongs.forEach((strong) => {
         if (strong.closest('.b20i-edit-entry')) return;
         const container = strong.parentElement;
@@ -1353,7 +1358,7 @@ function applyEdits() {
           overlay.style.cssText = 'color:' + EDIT_COLOR + ';';
           const s2 = document.createElement('strong');
           s2.className = 'b20i-custom-name';
-          s2.dataset.b20iEditKey = origName;
+          s2.dataset.b20iEditKey = entryIdOf(origName);
           s2.textContent = (e.name || origName) + '.';
           s2.style.color = EDIT_COLOR;
           const p2 = document.createElement('p');
@@ -1455,7 +1460,7 @@ function injectMoreToggles() {
 function addEditButton(anchor, origName, getBody, isCustom, sectionName, headerEl, idx) {
   if (!anchor || !anchor.parentNode) return;
   const strongEl = anchor.tagName === 'STRONG' ? anchor : anchor.querySelector('strong');
-  if (strongEl) strongEl.dataset.b20iEditKey = origName;
+  if (strongEl) strongEl.dataset.b20iEditKey = entryIdOf(origName);
   if (anchor.parentNode.querySelector(':scope > .b20i-edit-btn, :scope > div > .b20i-edit-btn')) return;
   const ed = document.createElement('button');
   ed.className = 'b20i-edit-btn';

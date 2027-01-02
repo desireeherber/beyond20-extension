@@ -1495,10 +1495,9 @@ function ensureSection(sectionName) {
   div.appendChild(h);
   if (sectionName === 'LEGENDARY ACTIONS') {
     const after = ['REACTIONS', 'BONUS ACTIONS'].map((s) => sectionBlockAnywhere(s)).filter(Boolean).pop();
-    if (after && after.parentElement === host) { host.insertBefore(div, after.nextSibling); return h; }
+    if (after && after.parentElement) { after.parentElement.insertBefore(div, after.nextSibling); return h; }
   }
-  const laHeader = findSectionHeader('LEGENDARY ACTIONS', true);
-  const laSection = laHeader ? (laHeader.closest('.b20i-created-section') || laHeader.parentElement) : null;
+  const laSection = sectionBlockAnywhere('LEGENDARY ACTIONS');
   if (laSection && laSection.parentElement === host) host.insertBefore(div, laSection);
   else host.appendChild(div);
   return h;

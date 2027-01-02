@@ -1262,6 +1262,7 @@ function applyEdits() {
       const targetName = showEdits ? e.name : (e.origName || origName);
       const targetBody = showEdits ? e.body : (e.origBody || '');
       const strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && [origName, e.name].some((n) => (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === n.toLowerCase()));
+      console.log('[B20I] applyEdit', origName, '->', targetName, 'matched', strongs.length);
       strongs.forEach((strong) => {
         strong.textContent = targetName.endsWith('.') ? targetName : targetName + '.';
         const container = strong.parentElement;

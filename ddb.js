@@ -398,14 +398,7 @@ function injectButtons() {
     if (/^[\d+\-–()d\s]+$/i.test(name)) return;
     if (name.endsWith(':')) return;
     if (!/\.$/.test(strong.textContent.trim()) && !strong.classList.contains('b20i-custom-name')) return;
-    let btn = p.querySelector(ROLL_BTN_SEL);
-    if (!btn) {
-      let el = strong;
-      for (let i = 0; i < 6 && el && !btn; i++) {
-        el = el.parentElement;
-        if (el) btn = el.querySelector(ROLL_BTN_SEL);
-      }
-    }
+    const btn = p.querySelector(ROLL_BTN_SEL);
     const anchor = btn || strong;
     if (anchor.parentNode.querySelector(':scope > .b20i-desc-btn, :scope > div > .b20i-desc-btn')) return;
     strong.dataset.b20iDone = '1';
@@ -432,14 +425,7 @@ function injectButtons() {
     }
   const save = saveM ? [saveM.attr + ' Saving Throw: DC ' + saveM.dc, saveM.attr, saveM.dc] : null;
     if (atk || save) {
-      let elChk = anchor.parentNode;
-      let already = false;
-      for (let i = 0; i < 5 && elChk && !already; i++, elChk = elChk.parentElement) {
-        const others = Array.from(elChk.querySelectorAll('strong')).filter((s) => s !== strong && /\.$/.test((s.textContent || '').trim()) && (s.textContent || '').trim().length < 80);
-        if (others.length) break;
-        if (elChk.querySelector('.b20i-atk-btn')) already = true;
-      }
-      if (already) return;
+      if (anchor.parentNode && anchor.parentNode.querySelector(':scope > .b20i-atk-btn, :scope > div > .b20i-atk-btn')) return;
       const wrap0 = document.createElement('div');
       wrap0.className = 'b20i-desc-wrap';
       const atkBonus = atk ? atk[2] : null;

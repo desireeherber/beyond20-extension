@@ -1366,6 +1366,13 @@ function injectMoreToggles() {
         if (v) {
           showControls = false;
           try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-controls': false }); } catch (err) {}
+          const ct2 = document.getElementById('b20i-controls-toggle');
+          if (ct2) {
+            const cb2 = ct2.querySelector('input');
+            const knob2 = ct2.querySelector('.b20i-knob');
+            if (cb2) cb2.checked = false;
+            if (knob2) { knob2.style.background = '#999'; knob2.style.boxShadow = '0 0 0 0 #fff inset'; }
+          }
         }
         try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-edits': v }); } catch (err) {}
       });

@@ -1090,13 +1090,18 @@ function openCustomEntryDialog(sectionName, headerEl) {
     await setCustomEntries(sectionName, list);
     ov.remove();
     renderCustomEntries(sectionName, headerEl);
+    setTimeout(() => injectButtons(), 50);
   });
 }
 
+const __b20iRenderedCustom = {};
 function renderCustomEntries(sectionName, headerEl) {
   getCustomEntries(sectionName).then((list) => {
     if (!headerEl) headerEl = findSectionHeader(sectionName);
     if (!headerEl) return;
+    const sig = JSON.stringify(list);
+    if (__b20iRenderedCustom[sectionName] === sig && document.querySelector('.b20i-custom-entry[data-section="' + sectionName + '"]')) return;
+    __b20iRenderedCustom[sectionName] = sig;
     document.querySelectorAll('.b20i-custom-entry[data-section="' + sectionName + '"]').forEach((n) => n.remove());
     const section = headerEl.parentElement;
     if (!section) return;

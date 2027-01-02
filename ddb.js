@@ -1439,8 +1439,15 @@ function ensureSection(sectionName) {
   return h;
 }
 
+function hasNativeSection(sec) {
+  return !!Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]')).find((el) => !el.closest('.b20i-created-section') && (el.textContent || '').trim().toUpperCase() === sec);
+}
+
 function applyBAReactVisibility() {
-  [['BONUS ACTIONS', showBonusActions], ['REACTIONS', showReactions], ['LEGENDARY ACTIONS', showLegendaryActions]].forEach(([sec, on]) => {
+  const laNative = hasNativeSection('LEGENDARY ACTIONS');
+  const laToggle = document.getElementById('b20i-la-toggle');
+  if (laToggle) laToggle.style.display = laNative ? 'none' : 'inline-flex';
+  [['BONUS ACTIONS', showBonusActions], ['REACTIONS', showReactions], ['LEGENDARY ACTIONS', showLegendaryActions && !laNative]].forEach(([sec, on]) => {
     const created = document.querySelector('.b20i-created-section[data-section="' + sec + '"]');
     if (created) created.style.display = on ? '' : 'none';
     document.querySelectorAll('.b20i-custom-entry[data-section="' + sec + '"]').forEach((el) => { el.style.display = on ? '' : 'none'; });

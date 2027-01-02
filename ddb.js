@@ -1517,7 +1517,7 @@ function applyBAReactVisibility() {
   });
   const order = ['BONUS ACTIONS', 'REACTIONS', 'LEGENDARY ACTIONS'];
   const created = order.map((s) => document.querySelector('.b20i-created-section[data-section="' + s + '"]')).filter(Boolean);
-  if (created.length > 1) {
+  if (created.length >= 1) {
     const host = created[0].parentElement;
     const laHeader = findSectionHeader('LEGENDARY ACTIONS', true);
     const laSection = laHeader ? (laHeader.closest('.b20i-created-section') || laHeader.parentElement) : null;

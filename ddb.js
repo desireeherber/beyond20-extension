@@ -1201,7 +1201,7 @@ async function saveEdit(origName, name, body) {
     if (strong) {
       const c = strong.parentElement;
       const containerText = c ? (c.textContent || '') : '';
-      origBody = containerText.replace(new RegExp('^' + origName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?\\s*'), '').trim();
+      origBody = containerText.replace(new RegExp('^' + origName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?\\s*'), '').replace(/✏️|🗑|📋|⚡|➕/g, '').replace(/\s{2,}/g, ' ').trim();
     }
     map[origName] = { name: name, body: body, origName: origName, origBody: origBody };
   } else {

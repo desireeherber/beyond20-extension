@@ -1528,12 +1528,13 @@ function applyBAReactVisibility() {
     return el;
   };
   const blocks = canon.map(secBlock).filter(Boolean);
-  if (blocks.length >= 1) {
-    const host = blocks[0].parentElement;
-    if (host && blocks.every((b) => b.parentElement === host)) {
-      canon.forEach((sec) => { const b = secBlock(sec); if (b && b.parentElement === host) host.appendChild(b); });
-    }
-  }
+  const byHost = {};
+  blocks.forEach((b) => { const h = b.parentElement; if (h) { byHost[h] = byHost[h] || []; byHost[h].push(b); } });
+  Object.keys(byHost).forEach((host) => {
+    const list = byHost[host];
+    if (list.length < 2) return;
+    canon.forEach((sec) => { const b = secBlock(sec); if (b && b.parentElement === host) host.appendChild(b); });
+  });
   applyControlsVisibility();
 }
 

@@ -1411,7 +1411,9 @@ let showReactions = false;
 let showLegendaryActions = false;
 
 function ensureSection(sectionName) {
-  let header = findSectionHeader(sectionName);
+  const existing = document.querySelector('.b20i-created-section[data-section="' + sectionName + '"]');
+  if (existing) return existing.querySelector('h1,h2,h3,h4') || existing;
+  let header = findSectionHeader(sectionName, true);
   if (header) return header;
   const actionsHeader = findSectionHeader('ACTIONS', true) || Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]')).find((el) => (el.textContent || '').trim().toUpperCase().indexOf('ACTION') === 0);
   const host = actionsHeader ? actionsHeader.parentElement : null;

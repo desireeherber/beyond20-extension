@@ -462,7 +462,7 @@ function injectButtons() {
       rb0.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const curPlain = ((entryContainerOf(strong).textContent || strong.parentElement.textContent || '') || plain).replace(/✏️|🗑|📋|⚡|➕/g, '').replace(/\s{2,}/g, ' ').trim();
+        const curPlain = dedupeSentences(((entryContainerOf(strong).textContent || strong.parentElement.textContent || '') || plain).replace(/✏️|🗑|📋|⚡|➕/g, '').replace(/\s{2,}/g, ' ').trim());
         console.log('[B20I] roll click', name, 'showEdits=', showEdits, 'text=', curPlain.slice(0, 120));
         const curAtk = curPlain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
         const curSave = parseSaveInfo(curPlain);
@@ -1299,6 +1299,18 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
     setTimeout(() => injectButtons(), 50);
   });
 
+}
+
+function dedupeSentences(text) {
+  const parts = String(text).split(/(?<=[.!?])\s+/);
+  const seen = new Set();
+  return parts.filter((p) => {
+    const k = p.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!k) return false;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).join(' ');
 }
 
 function entryContainerOf(strong) {

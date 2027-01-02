@@ -1343,6 +1343,8 @@ function applyEdits() {
         const container = entryContainerOf(strong);
         if (container) {
           const setBody = (color) => {
+            const want = ((strong.textContent || '') + ' ' + targetBody).replace(/\s+/g, ' ').trim();
+            if ((container.textContent || '').replace(/\s+/g, ' ').trim() === want && container.style.color === (color || '')) return;
             const keep = [];
             if (container.contains(strong)) keep.push(strong);
             container.querySelectorAll('.b20i-atk-btn, .b20i-desc-wrap, .b20i-edit-btn').forEach((b) => keep.push(b));

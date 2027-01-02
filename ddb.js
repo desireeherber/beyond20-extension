@@ -1218,6 +1218,8 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
       renderCustomEntries(sectionName, headerEl);
     } else {
       await saveEdit(origName, name, body);
+      await saveEdit(origName, name, body);
+      applyEdits();
       applyEdits();
     }
     ov.remove();
@@ -1236,6 +1238,8 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
       renderCustomEntries(sectionName, headerEl);
     } else {
       await saveEdit(origName, name, body);
+      await saveEdit(origName, name, body);
+      applyEdits();
       applyEdits();
     }
     ov.remove();

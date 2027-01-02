@@ -1304,8 +1304,8 @@ function applyEdits() {
 }
 
 function applyControlsVisibility() {
-  const disp = showControls ? '' : 'none';
-  document.querySelectorAll('.b20i-sec-add, .b20i-edit-btn').forEach((b) => { b.style.display = disp; });
+  document.querySelectorAll('.b20i-sec-add').forEach((b) => { b.style.display = showControls ? '' : 'none'; });
+  document.querySelectorAll('.b20i-edit-btn').forEach((b) => { b.style.display = (showControls && showEdits) ? '' : 'none'; });
   document.querySelectorAll('.b20i-custom-entry').forEach((el) => { el.style.display = (showControls && showEdits) ? '' : 'none'; });
   const ed = document.getElementById('b20i-edits-toggle');
   if (ed) ed.style.display = 'inline-flex';
@@ -1348,6 +1348,10 @@ function injectMoreToggles() {
       });
       mk('b20i-edits-toggle', 'Show edits:', () => showEdits, (v) => {
         showEdits = v;
+        if (!v) {
+          showControls = false;
+          try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-controls': false }); } catch (err) {}
+        }
         try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-edits': v }); } catch (err) {}
       });
       applyControlsVisibility();

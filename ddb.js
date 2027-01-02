@@ -1621,6 +1621,23 @@ function getSpellAttackMod() {
   return String(best + profNum);
 }
 
+function getAbilityMod(ab) {
+  const txt = document.body.innerText;
+  const near = txt.match(new RegExp(ab + '[\\s\\S]{0,12}?\\(([+-]\\d+)\\)'));
+  if (near) return Number(near[1]);
+  const withMod = txt.match(new RegExp(ab + '\\s*\\d+\\s*\\(([+-]\\d+)\\)'));
+  if (withMod) return Number(withMod[1]);
+  const withBare = txt.match(new RegExp(ab + '\\s*([+-]\\d+)'));
+  if (withBare) return Number(withBare[1]);
+  const score = txt.match(new RegExp(ab + '\\s*(\\d+)'));
+  return score ? Math.floor((Number(score[1]) - 10) / 2) : 0;
+}
+
+function getProficiencyBonus() {
+  const m = document.body.innerText.match(/(?:Proficiency Bonus|PB)\s*([+-]?\d+)/i);
+  return m ? Number(m[1]) : 2;
+}
+
 function getSpellSaveDC() {
   const m = document.body.innerText.match(/Spell Save DC\s*(\d+)/i);
   if (m) return m[1];

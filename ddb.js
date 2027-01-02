@@ -1071,9 +1071,9 @@ async function setCustomEntries(section, list) {
   try { await browser.storage.local.set({ [key]: list }); } catch (e) {}
 }
 
-function findSectionHeader(sectionName) {
+function findSectionHeader(sectionName, allowMarked) {
   const cands = Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]'));
-  return cands.find((el) => (el.textContent || '').trim().toUpperCase() === sectionName && !el.querySelector('.b20i-sec-add'));
+  return cands.find((el) => (el.textContent || '').trim().toUpperCase() === sectionName && (allowMarked || !el.querySelector('.b20i-sec-add')));
 }
 
 function openCustomEntryDialog(sectionName, headerEl) {
@@ -1425,8 +1425,9 @@ let showLegendaryActions = false;
 function ensureSection(sectionName) {
   let header = findSectionHeader(sectionName);
   if (header) return header;
-  const actionsHeader = findSectionHeader('ACTIONS');
+  const actionsHeader = findSectionHeader('ACTIONS', true) || Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]')).find((el) => (el.textContent || '').trim().toUpperCase().indexOf('ACTION') === 0);
   const host = actionsHeader ? actionsHeader.parentElement : null;
+  console.log('[B20I] ensureSection', sectionName, 'host found:', !!host);
   if (!host) return null;
   const div = document.createElement('div');
   div.className = 'b20i-created-section';

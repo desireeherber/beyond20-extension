@@ -297,6 +297,8 @@ function loadPopupPref() {
       if (r['b20i-extra-hidden'] !== undefined) extraSpellsHidden = !!r['b20i-extra-hidden'];
       if (r['b20i-show-controls'] !== undefined) showControls = !!r['b20i-show-controls'];
       if (r['b20i-show-edits'] !== undefined) showEdits = !!r['b20i-show-edits'];
+      if (r['b20i-show-ba'] !== undefined) showBonusActions = !!r['b20i-show-ba'];
+      if (r['b20i-show-react'] !== undefined) showReactions = !!r['b20i-show-react'];
       });
     }
   } catch (e) {}
@@ -1414,6 +1416,64 @@ function addEditButton(anchor, origName, getBody, isCustom, sectionName, headerE
   anchor.parentNode.insertBefore(ed, anchor.nextSibling);
 }
 
+
+let showBonusActions = false;
+let showReactions = false;
+
+function ensureSection(sectionName) {
+  let header = findSectionHeader(sectionName);
+  if (header) return header;
+  const actionsHeader = findSectionHeader('ACTIONS');
+  const host = actionsHeader ? actionsHeader.parentElement : null;
+  if (!host) return null;
+  const div = document.createElement('div');
+  div.className = 'b20i-created-section';
+  div.dataset.section = sectionName;
+  const h = document.createElement('h3');
+  h.textContent = sectionName;
+  h.style.cssText = 'text-transform:uppercase;border-bottom:1px solid #ccc;margin:12px 0 6px 0;';
+  div.appendChild(h);
+  host.appendChild(div);
+  return h;
+}
+
+function applyBAReactVisibility() {
+  ['BONUS ACTIONS', 'REACTIONS'].forEach((sec) => {
+    const on = sec === 'BONUS ACTIONS' ? showBonusActions : showReactions;
+    const created = document.querySelector('.b20i-created-section[data-section="' + sec + '"]');
+    if (created) created.style.display = on ? '' : 'none';
+    if (on) ensureSection(sec);
+  });
+  applyControlsVisibility();
+}
+
+function injectBAToggles() {
+  try {
+    const anchor = document.getElementById('b20i-popup-toggle');
+    if (!anchor) return;
+    if (!document.getElementById('b20i-ba-toggle')) {
+      const mk = (id, label, get, set) => {
+        const wrap = document.createElement('span');
+        wrap.id = id;
+        wrap.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-left:14px;';
+        wrap.innerHTML = label + ' <label style="position:relative;display:inline-block;width:34px;height:18px;"><input type="checkbox" style="opacity:0;width:0;height:0;"><span class="b20i-knob" style="position:absolute;inset:0;background:#999;border-radius:18px;box-shadow:0 0 0 0 #fff inset;transition:.2s;"></span></label>';
+        anchor.appendChild(wrap);
+        const cb = wrap.querySelector('input');
+        const knob = wrap.querySelector('.b20i-knob');
+        const paint = () => { cb.checked = get(); knob.style.background = get() ? '#2b6cb0' : '#999'; knob.style.boxShadow = get() ? '16px 0 0 0 #fff inset' : '0 0 0 0 #fff inset'; };
+        paint();
+        wrap.querySelector('label').addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          set(!get()); paint(); applyBAReactVisibility();
+        });
+      };
+      mk('b20i-ba-toggle', 'Show Bonus Actions:', () => showBonusActions, (v) => { showBonusActions = v; try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-ba': v }); } catch (err) {} });
+      mk('b20i-react-toggle', 'Show Reactions:', () => showReactions, (v) => { showReactions = v; try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-react': v }); } catch (err) {} });
+    }
+    applyBAReactVisibility();
+  } catch (e) { console.error('[B20I] ba/react toggles failed', e); }
+}
+
 const spellObserver = new MutationObserver((muts) => {
   const seen = new Set();
   const roots = Array.from(document.querySelectorAll('[class*="tooltip"], [class*="popup"], [class*="popover"], [class*="modal"], [role="tooltip"], [class*="details"], [class*="spell-card"], [class*="spell-info"]'));
@@ -1504,7 +1564,7 @@ document.addEventListener('mouseover', () => {
 
 const btnObserver = new MutationObserver(() => { injectButtons(); injectToggle(); injectSpellButtons(); });
 btnObserver.observe(document.documentElement, { childList: true, subtree: true });
-setInterval(() => { injectButtons(); injectToggle(); injectExtraToggle(); injectSpellButtons(); injectSpellPageButton(); injectCreatureSpellMenu(); injectSectionAddButtons(); applyEdits(); injectMoreToggles(); }, 1000);
+setInterval(() => { injectButtons(); injectToggle(); injectExtraToggle(); injectSpellButtons(); injectSpellPageButton(); injectCreatureSpellMenu(); injectSectionAddButtons(); applyEdits(); injectMoreToggles(); injectBAToggles(); }, 1000);
 
 console.log('[B20I] ddb listener loaded on ' + location.href);
 

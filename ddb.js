@@ -1330,7 +1330,9 @@ function applyControlsVisibility() {
   document.querySelectorAll('.b20i-edit-btn').forEach((b) => { b.style.display = (showControls && showEdits) ? '' : 'none'; });
   document.querySelectorAll('.b20i-custom-entry').forEach((el) => {
     const sec = el.dataset.section || '';
-    const secOn = sec === 'BONUS ACTIONS' ? showBonusActions : sec === 'REACTIONS' ? showReactions : sec === 'LEGENDARY ACTIONS' ? showLegendaryActions : true;
+    const toggleOn = sec === 'BONUS ACTIONS' ? showBonusActions : sec === 'REACTIONS' ? showReactions : sec === 'LEGENDARY ACTIONS' ? showLegendaryActions : true;
+    const nativeHeader = Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]')).find((el) => !(el.closest('.b20i-created-section')) && (el.textContent || '').trim().toUpperCase() === sec);
+    const secOn = toggleOn || !!nativeHeader || sec === 'TRAITS' || sec === 'ACTIONS';
     el.style.display = (showEdits && secOn) ? '' : 'none';
   });
   const ed = document.getElementById('b20i-edits-toggle');

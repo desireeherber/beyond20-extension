@@ -1173,8 +1173,8 @@ async function saveEdit(origName, name, body) {
     let origBody = '';
     if (strong) {
       const c = strong.parentElement;
-      const p = c && (c.tagName === 'P' ? c : c.querySelector('p'));
-      origBody = p ? p.textContent.replace(new RegExp('^' + origName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?\\s*'), '') : '';
+      const containerText = c ? (c.textContent || '') : '';
+      origBody = containerText.replace(new RegExp('^' + origName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?\\s*'), '').trim();
     }
     map[origName] = { name: name, body: body, origName: origName, origBody: origBody };
   } else {
@@ -1273,9 +1273,14 @@ function applyEdits() {
             strong.style.color = EDIT_COLOR;
           } else {
             container.style.color = '';
-            const p = container.tagName === 'P' ? container : container.querySelector('p');
-            if (p) { p.textContent = ' ' + targetBody; p.style.color = ''; }
             strong.style.color = '';
+            let p = container.tagName === 'P' ? container : container.querySelector('p');
+            if (p) { p.textContent = ' ' + targetBody; p.style.color = ''; }
+            else if (targetBody) {
+              const t = document.createElement('p');
+              t.textContent = ' ' + targetBody;
+              container.appendChild(t);
+            }
           }
         }
       });

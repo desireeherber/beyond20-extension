@@ -1217,6 +1217,7 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
       applyEdits();
     }
     ov.remove();
+    refreshButtonsFor(name);
     setTimeout(() => injectButtons(), 50);
   });
   ov.querySelector('#b20i-ed-send').addEventListener('click', async () => {
@@ -1233,11 +1234,23 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
       applyEdits();
     }
     ov.remove();
+    refreshButtonsFor(name);
     setTimeout(() => injectButtons(), 50);
     const atk = body.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
     const sv = parseSaveInfo(body);
     const damages = parseDamageParts(body);
     postAttackToRoll20(name.replace(/\.$/, ''), atk ? (Number(atk[2]) >= 0 ? '+' + atk[2] : atk[2]) : null, sv ? sv.attr : null, sv ? sv.dc : null, damages, '', '20', 'normal', false, body);
+  });
+}
+
+function refreshButtonsFor(name) {
+  const nn = String(name || '').replace(/[.\s]+$/, '').trim().toLowerCase();
+  document.querySelectorAll('strong').forEach((s) => {
+    if ((s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === nn) {
+      delete s.dataset.b20iDone;
+      const c = s.parentElement;
+      if (c) c.querySelectorAll('.b20i-atk-btn, .b20i-desc-btn, .b20i-desc-wrap, .b20i-edit-btn').forEach((b) => b.remove());
+    }
   });
 }
 

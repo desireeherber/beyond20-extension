@@ -40,8 +40,13 @@ function parseDamageParts(text) {
   const out = [];
   const re = /(\d+d\d+(?:\s*[+-]\s*\d+)?)\)?\s*(?:([A-Za-z]+)\s+)?damage/gi;
   let m;
+  const seen = new Set();
   while ((m = re.exec(String(text)))) {
-    out.push({ roll: m[1].replace(/\s+/g, ''), type: m[2] || '' });
+    const entry = { roll: m[1].replace(/\s+/g, ''), type: (m[2] || '').toLowerCase() };
+    const k = entry.roll + '|' + entry.type;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(entry);
   }
   return out;
 }

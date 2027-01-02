@@ -1271,7 +1271,7 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
           document.querySelectorAll('.b20i-edit-entry[data-edit-key="' + origName + '"]').forEach((n) => n.remove());
           document.querySelectorAll('strong').forEach((s) => {
             if (s.dataset.b20iEditKey === entryIdOf(origName) && !s.closest('.b20i-edit-entry')) {
-              const c = s.parentElement;
+              const c = entryContainerOf(s);
               if (c) c.style.display = '';
             }
           });

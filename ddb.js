@@ -1276,7 +1276,9 @@ function applyControlsVisibility() {
   document.querySelectorAll('.b20i-sec-add, .b20i-edit-btn').forEach((b) => { b.style.display = disp; });
   document.querySelectorAll('.b20i-custom-entry').forEach((el) => { el.style.display = (showControls && showEdits) ? '' : 'none'; });
   const ed = document.getElementById('b20i-edits-toggle');
-  if (ed) ed.style.display = showControls ? 'inline-flex' : 'none';
+  if (ed) ed.style.display = showEdits ? 'inline-flex' : 'none';
+  const ct = document.getElementById('b20i-controls-toggle');
+  if (ct) ct.style.display = showEdits ? 'inline-flex' : 'none';
 }
 
 function injectMoreToggles() {

@@ -1198,7 +1198,7 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
   box.innerHTML = '<div style="font-weight:bold;margin-bottom:10px;">Edit ' + curName + '</div>' +
     '<div style="margin-bottom:8px;"><b>Name:</b> <input id="b20i-ed-name" value="' + String(curName).replace(/"/g, '&quot;') + '" style="width:100%;background:#000;color:#eee;border:1px solid #666;padding:3px;"></div>' +
     '<div style="margin-bottom:8px;"><b>Description:</b><textarea id="b20i-ed-body" rows="6" style="width:100%;background:#000;color:#eee;border:1px solid #666;padding:3px;">' + String(curBody).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</textarea></div>' +
-    '<div style="text-align:right;"><button id="b20i-ed-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-ed-save" style="background:#1b5e20;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Save</button></div>';
+    '<div style="text-align:right;"><button id="b20i-ed-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-ed-save" style="background:#1b5e20;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;margin-right:8px;">Save</button><button id="b20i-ed-send" style="background:#c0392b;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Send to Roll20</button></div>';
   ov.appendChild(box);
   document.body.appendChild(ov);
   ov.querySelector('#b20i-ed-cancel').addEventListener('click', () => ov.remove());
@@ -1218,6 +1218,26 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
     }
     ov.remove();
     setTimeout(() => injectButtons(), 50);
+  });
+  ov.querySelector('#b20i-ed-send').addEventListener('click', async () => {
+    const name = (ov.querySelector('#b20i-ed-name').value || '').trim();
+    const body = (ov.querySelector('#b20i-ed-body').value || '').trim();
+    if (!name || !body) { alert('Name and description required.'); return; }
+    if (isCustom) {
+      const list = await getCustomEntries(sectionName);
+      list[idx] = { name: name, body: body };
+      await setCustomEntries(sectionName, list);
+      renderCustomEntries(sectionName, headerEl);
+    } else {
+      await saveEdit(origName, name, body);
+      applyEdits();
+    }
+    ov.remove();
+    setTimeout(() => injectButtons(), 50);
+    const atk = body.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
+    const sv = parseSaveInfo(body);
+    const damages = parseDamageParts(body);
+    postAttackToRoll20(name.replace(/\.$/, ''), atk ? (Number(atk[2]) >= 0 ? '+' + atk[2] : atk[2]) : null, sv ? sv.attr : null, sv ? sv.dc : null, damages, '', '20', 'normal', false, body);
   });
 }
 

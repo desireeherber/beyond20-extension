@@ -84,7 +84,7 @@ function openRollDialog(opts) {
     if (saved) {
       if (saved.bonus !== undefined && saved.bonus !== null) opts.bonus = saved.bonus;
       if (saved.saveDc) { opts.saveDc = saved.saveDc; opts.saveAttr = saved.saveAttr || opts.saveAttr; }
-      if (saved.damages) opts.damages = saved.damages;
+      if (saved.damages && opts.desc) { const dt = String(opts.desc); opts.damages = saved.damages.filter((d) => (d.roll && dt.replace(/\s+/g, '').includes(d.roll)) || (d.type && new RegExp(d.type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(dt))); }
     if (saved.extraMod) opts.extraMod = saved.extraMod;
     if (saved.crit) opts.crit = saved.crit;
     if (saved.adv) opts.adv = saved.adv;
@@ -93,7 +93,7 @@ function openRollDialog(opts) {
     if (opts.desc) {
       const dt = String(opts.desc);
       opts.damages = (opts.damages || []).filter((d) => {
-        if (d.roll && dt.includes(d.roll)) return true;
+        if (d.roll && dt.replace(/\s+/g, '').includes(d.roll.replace(/\s+/g, ''))) return true;
         if (d.type && new RegExp(d.type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(dt)) return true;
         return false;
       });

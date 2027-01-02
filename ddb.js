@@ -1481,6 +1481,25 @@ function injectBAToggles() {
       mk('b20i-la-toggle', 'Show Legendary Actions:', () => showLegendaryActions, (v) => { showLegendaryActions = v; try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-la': v }); } catch (err) {} });
     }
     applyBAReactVisibility();
+    if (!window.__b20iBAAutoDone) {
+      window.__b20iBAAutoDone = true;
+      (async () => {
+        for (const [sec, key, set] of [['BONUS ACTIONS', 'b20i-show-ba', (v) => { showBonusActions = v; }], ['REACTIONS', 'b20i-show-react', (v) => { showReactions = v; }], ['LEGENDARY ACTIONS', 'b20i-show-la', (v) => { showLegendaryActions = v; }]]) {
+          const native = hasNativeSection(sec);
+          let hasEntries = native;
+          if (!hasEntries) {
+            try { const list = await getCustomEntries(sec); hasEntries = list.length > 0; } catch (e) {}
+          }
+          if (hasEntries) {
+            set(true);
+            try { if (browser.storage.session) browser.storage.session.set({ [key]: true }); } catch (err) {}
+            const t = document.getElementById(sec === 'BONUS ACTIONS' ? 'b20i-ba-toggle' : sec === 'REACTIONS' ? 'b20i-react-toggle' : 'b20i-la-toggle');
+            if (t) { const cb = t.querySelector('input'); const knob = t.querySelector('.b20i-knob'); if (cb) cb.checked = true; if (knob) { knob.style.background = '#2b6cb0'; knob.style.boxShadow = '16px 0 0 0 #fff inset'; } }
+          }
+        }
+        applyBAReactVisibility();
+      })();
+    }
   } catch (e) { console.error('[B20I] ba/react toggles failed', e); }
 }
 

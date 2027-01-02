@@ -397,7 +397,7 @@ function injectButtons() {
     if (!/[A-Za-z]/.test(name)) return;
     if (/^[\d+\-–()d\s]+$/i.test(name)) return;
     if (name.endsWith(':')) return;
-    if (!/\.$/.test(strong.textContent.trim())) return;
+    if (!/\.$/.test(strong.textContent.trim()) && !strong.classList.contains('b20i-custom-name')) return;
     let btn = p.querySelector(ROLL_BTN_SEL);
     if (!btn) {
       let el = strong;
@@ -475,7 +475,7 @@ function injectButtons() {
       anchor.parentNode.insertBefore(wrap0, anchor);
       return;
     }
-    if (!/\.$/.test(strong.textContent.trim())) return;
+    if (!/\.$/.test(strong.textContent.trim()) && !strong.classList.contains('b20i-custom-name')) return;
     const b = document.createElement('button');
     b.className = 'b20i-desc-btn';
     b.textContent = '';
@@ -1023,6 +1023,125 @@ function injectExtraToggle() {
   } catch (e) { console.error('[B20I] extra toggle failed', e); }
 }
 
+
+const CUSTOM_SECTIONS = ['TRAITS', 'ACTIONS', 'BONUS ACTIONS', 'REACTIONS', 'LEGENDARY ACTIONS'];
+
+function currentMonster() {
+  const h1 = document.querySelector('h1');
+  return h1 ? h1.textContent.trim() : 'unknown';
+}
+
+async function getCustomEntries(section) {
+  const key = 'b20i-custom|' + currentMonster() + '|' + section;
+  let list = [];
+  try { const r = await browser.storage.sync.get({ [key]: [] }); list = r[key] || []; } catch (e) {}
+  if (!list.length) { try { const r2 = await browser.storage.local.get({ [key]: [] }); list = r2[key] || []; } catch (e) {} }
+  if (!list.length) list = (window.__b20iCustom || {})[currentMonster() + '|' + section] || [];
+  return list;
+}
+
+async function setCustomEntries(section, list) {
+  const key = 'b20i-custom|' + currentMonster() + '|' + section;
+  window.__b20iCustom = window.__b20iCustom || {};
+  window.__b20iCustom[currentMonster() + '|' + section] = list;
+  try { await browser.storage.sync.set({ [key]: list }); } catch (e) {}
+  try { await browser.storage.local.set({ [key]: list }); } catch (e) {}
+}
+
+function findSectionHeader(sectionName) {
+  const cands = Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]'));
+  return cands.find((el) => (el.textContent || '').trim().toUpperCase() === sectionName && !el.querySelector('.b20i-sec-add'));
+}
+
+function openCustomEntryDialog(sectionName, headerEl) {
+  const old = document.getElementById('b20i-custom-dialog');
+  if (old) old.remove();
+  const ov = document.createElement('div');
+  ov.id = 'b20i-custom-dialog';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:360px;max-width:520px;font:14px sans-serif;border:2px solid #2e7d32;';
+  box.innerHTML = '<div style="font-weight:bold;margin-bottom:10px;">Add entry to ' + sectionName + '</div>' +
+    '<div style="margin-bottom:8px;"><b>Name:</b> <input id="b20i-ce-name" style="width:100%;background:#000;color:#eee;border:1px solid #666;padding:3px;" placeholder="e.g. Tail Swipe."></div>' +
+    '<div style="margin-bottom:8px;"><b>Description:</b><textarea id="b20i-ce-body" rows="6" style="width:100%;background:#000;color:#eee;border:1px solid #666;padding:3px;" placeholder="Attack roll, DC save, damage dice are detected automatically."></textarea></div>' +
+    '<div style="text-align:right;"><button id="b20i-ce-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-ce-save" style="background:#2e7d32;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Save</button></div>';
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  ov.querySelector('#b20i-ce-cancel').addEventListener('click', () => ov.remove());
+  ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+  ov.querySelector('#b20i-ce-save').addEventListener('click', async () => {
+    const name = (ov.querySelector('#b20i-ce-name').value || '').trim();
+    const body = (ov.querySelector('#b20i-ce-body').value || '').trim();
+    if (!name || !body) { alert('Name and description required.'); return; }
+    const list = await getCustomEntries(sectionName);
+    list.push({ name: name, body: body });
+    await setCustomEntries(sectionName, list);
+    ov.remove();
+    renderCustomEntries(sectionName, headerEl);
+  });
+}
+
+function renderCustomEntries(sectionName, headerEl) {
+  getCustomEntries(sectionName).then((list) => {
+    if (!headerEl) headerEl = findSectionHeader(sectionName);
+    if (!headerEl) return;
+    document.querySelectorAll('.b20i-custom-entry[data-section="' + sectionName + '"]').forEach((n) => n.remove());
+    const section = headerEl.parentElement;
+    if (!section) return;
+    list.forEach((entry, idx) => {
+      const div = document.createElement('div');
+      div.className = 'b20i-custom-entry';
+      div.dataset.section = sectionName;
+      div.dataset.idx = String(idx);
+      div.style.cssText = 'color:#7dd87d;';
+      const strong = document.createElement('strong');
+      strong.className = 'b20i-custom-name';
+      strong.textContent = entry.name.endsWith('.') ? entry.name : entry.name + '.';
+      strong.style.color = '#7dd87d';
+      const p = document.createElement('p');
+      p.textContent = ' ' + entry.body;
+      p.style.color = '#7dd87d';
+      const del = document.createElement('button');
+      del.textContent = '🗑';
+      del.title = 'Delete this entry';
+      del.style.cssText = 'cursor:pointer;background:none;border:none;color:#c0392b;font-size:11px;margin-left:6px;padding:0;vertical-align:middle;';
+      del.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const cur = await getCustomEntries(sectionName);
+        await setCustomEntries(sectionName, cur.filter((_, i) => i !== idx));
+        renderCustomEntries(sectionName, headerEl);
+      });
+      div.appendChild(strong);
+      div.appendChild(p);
+      div.appendChild(del);
+      section.appendChild(div);
+    });
+    injectButtons();
+  });
+}
+
+function injectSectionAddButtons() {
+  if (location.pathname.indexOf('/monsters/') === -1) return;
+  CUSTOM_SECTIONS.forEach((sec) => {
+    const header = findSectionHeader(sec);
+    if (!header) return;
+    if (header.querySelector('.b20i-sec-add')) return;
+    const plus = document.createElement('button');
+    plus.className = 'b20i-sec-add';
+    plus.textContent = '+';
+    plus.title = 'Add custom entry to ' + sec;
+    plus.style.cssText = 'cursor:pointer;background:#2e7d32;color:#fff;border:none;border-radius:50%;width:16px;height:16px;line-height:14px;font-size:12px;padding:0;margin-left:6px;vertical-align:middle;';
+    plus.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openCustomEntryDialog(sec, header);
+    });
+    header.appendChild(plus);
+    renderCustomEntries(sec, header);
+  });
+}
+
 const spellObserver = new MutationObserver((muts) => {
   const seen = new Set();
   const roots = Array.from(document.querySelectorAll('[class*="tooltip"], [class*="popup"], [class*="popover"], [class*="modal"], [role="tooltip"], [class*="details"], [class*="spell-card"], [class*="spell-info"]'));
@@ -1113,7 +1232,7 @@ document.addEventListener('mouseover', () => {
 
 const btnObserver = new MutationObserver(() => { injectButtons(); injectToggle(); injectSpellButtons(); });
 btnObserver.observe(document.documentElement, { childList: true, subtree: true });
-setInterval(() => { injectButtons(); injectToggle(); injectExtraToggle(); injectSpellButtons(); injectSpellPageButton(); injectCreatureSpellMenu(); }, 1000);
+setInterval(() => { injectButtons(); injectToggle(); injectExtraToggle(); injectSpellButtons(); injectSpellPageButton(); injectCreatureSpellMenu(); injectSectionAddButtons(); }, 1000);
 
 console.log('[B20I] ddb listener loaded on ' + location.href);
 

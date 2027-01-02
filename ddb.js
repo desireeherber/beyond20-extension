@@ -1623,7 +1623,9 @@ function getSpellAttackMod() {
 
 function getSpellSaveDC() {
   const m = document.body.innerText.match(/Spell Save DC\s*(\d+)/i);
-  return m ? m[1] : '';
+  if (m) return m[1];
+  const best = Math.max(getAbilityMod('INT'), getAbilityMod('WIS'), getAbilityMod('CHA'));
+  return String(8 + best + getProficiencyBonus());
 }
 
 function injectSpellButtons() {

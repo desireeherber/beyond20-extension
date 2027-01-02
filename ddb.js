@@ -1325,17 +1325,13 @@ function entryIdOf(text) {
 
 function entryContainerOf(strong) {
   let el = strong.parentElement;
-  let best = el;
-  for (let i = 0; i < 6 && el; i++) {
-    const len = (el.textContent || '').length;
+  while (el && el.parentElement) {
     const parent = el.parentElement;
-    if (!parent) break;
-    const plen = (parent.textContent || '').length;
-    if (len > (strong.textContent || '').length + 20) best = el;
-    if (plen > len * 1.9) break;
+    const others = Array.from(parent.querySelectorAll('strong')).filter((s) => !el.contains(s) && /\.$/.test((s.textContent || '').trim()));
+    if (others.length) break;
     el = parent;
   }
-  return best || strong.parentElement;
+  return el || strong.parentElement;
 }
 
 function applyEdits() {

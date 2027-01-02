@@ -475,7 +475,8 @@ function injectButtons() {
           saveAttr: curSave ? curSave.attr : (save ? save[1] : null),
           saveDc: curSave ? curSave.dc : (save ? save[2] : null),
           damages: damages,
-          desc: descForMsg
+          desc: curPlain,
+          descOut: descForMsg
         });
       });
       wrap0.appendChild(rb0);

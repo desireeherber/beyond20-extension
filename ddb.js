@@ -446,20 +446,26 @@ function injectButtons() {
       rb0.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const damages = parseDamageParts(dmgText0);
-        const descForMsg = atk ? trailingDesc(plain) : plain;
+        const curPlain = (strong.parentElement ? strong.parentElement.textContent : plain) || plain;
+        const curAtk = curPlain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
+        const curSave = parseSaveInfo(curPlain);
+        const curHit = curPlain.search(/Hit:/i);
+        const curDmgText = curHit >= 0 ? curPlain.slice(curHit) : curPlain;
+        const damages = parseDamageParts(curDmgText);
+        const curBonus = curAtk ? curAtk[2] : atkBonus;
+        const descForMsg = curAtk ? trailingDesc(curPlain) : curPlain;
         if (!popupsEnabled) {
           loadOverrides(storeKey(name)).then((saved) => {
-            postAttackToRoll20(name, atkBonus, save ? save[1] : null, save ? save[2] : null, damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), descForMsg);
+            postAttackToRoll20(name, curBonus, curSave ? curSave.attr : (save ? save[1] : null), curSave ? curSave.dc : (save ? save[2] : null), damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), descForMsg);
           });
           return;
         }
         openRollDialog({
           title: name,
           name: name,
-          bonus: atkBonus,
-          saveAttr: save ? save[1] : null,
-          saveDc: save ? save[2] : null,
+          bonus: curBonus,
+          saveAttr: curSave ? curSave.attr : (save ? save[1] : null),
+          saveDc: curSave ? curSave.dc : (save ? save[2] : null),
           damages: damages,
           desc: descForMsg
         });
@@ -477,11 +483,14 @@ function injectButtons() {
     b.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      const live = p.cloneNode(true);
+      live.querySelectorAll('.b20i-edit-btn, .b20i-sec-add, .b20i-atk-btn, .b20i-desc-btn, .b20i-desc-wrap, .b20i-spell-cast').forEach((n) => n.remove());
+      const curDesc = (live.textContent || '').trim();
       if (!popupsEnabled) {
-        postDescriptionToRoll20(name, desc);
+        postDescriptionToRoll20(name, curDesc);
         return;
       }
-      openDescDialog(name, desc);
+      openDescDialog(name, curDesc);
     });
     const wrap = document.createElement('div');
     wrap.className = 'b20i-desc-wrap';

@@ -1255,18 +1255,11 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
           try { await browser.storage.sync.set({ [key]: m }); } catch (e) {}
           try { await browser.storage.local.set({ [key]: m }); } catch (e) {}
           ov.remove();
-          const strongs = Array.from(document.querySelectorAll('strong')).filter((s) => s.dataset.b20iEditKey === origName || (!s.classList.contains('b20i-custom-name') && [origName, e.name].some((n) => (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === String(n || '').toLowerCase())));
-          strongs.forEach((strong) => {
-            strong.textContent = (e.origName || origName) + '.';
-            const container = strong.parentElement;
-            if (container) {
-              container.style.color = '';
-              const keep = [strong];
-              container.querySelectorAll('.b20i-atk-btn, .b20i-desc-wrap, .b20i-edit-btn').forEach((b) => keep.push(b));
-              container.innerHTML = '';
-              keep.forEach((k) => container.appendChild(k));
-              container.appendChild(document.createTextNode(' ' + (e.origBody || '')));
-              strong.style.color = '';
+          document.querySelectorAll('.b20i-edit-entry[data-edit-key="' + origName + '"]').forEach((n) => n.remove());
+          document.querySelectorAll('strong').forEach((s) => {
+            if (s.dataset.b20iEditKey === origName && !s.closest('.b20i-edit-entry')) {
+              const c = s.parentElement;
+              if (c) c.style.display = '';
             }
           });
           applyEdits();
@@ -1333,46 +1326,43 @@ function applyEdits() {
   getEdits().then((map) => {
     Object.keys(map).forEach((origName) => {
       const e = map[origName];
-      const targetName = (showEdits ? e.name : e.origName) || origName;
-      const targetBody = showEdits ? e.body : (e.origBody || '');
-      let strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && s.dataset.b20iEditKey === origName);
-      if (!strongs.length) strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && [origName, e.name].some((n) => (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === n.toLowerCase()));
-      console.log('[B20I] applyEdit', origName, '->', targetName, 'matched', strongs.length);
+      let strongs = Array.from(document.querySelectorAll('strong')).filter((s) => s.dataset.b20iEditKey === origName);
+      if (!strongs.length) strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && !s.closest('.b20i-edit-entry') && [origName, e.name].some((n) => (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === String(n || '').toLowerCase()));
       strongs.forEach((strong) => {
-        strong.textContent = targetName.endsWith('.') ? targetName : targetName + '.';
-        const container = entryContainerOf(strong);
-        if (container) {
-          const setBody = (color) => {
-            const want = ((strong.textContent || '') + ' ' + targetBody).replace(/\s+/g, ' ').trim();
-            if ((container.textContent || '').replace(/\s+/g, ' ').trim() === want && container.style.color === (color || '')) return;
-            const keep = [];
-            if (container.contains(strong)) keep.push(strong);
-            container.querySelectorAll('.b20i-atk-btn, .b20i-desc-wrap, .b20i-edit-btn').forEach((b) => keep.push(b));
-            container.innerHTML = '';
-            keep.forEach((k) => container.appendChild(k));
-            container.appendChild(document.createTextNode(' ' + targetBody));
-            container.style.color = color;
-            const nameKey = (strong.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase();
-            document.querySelectorAll('div, p').forEach((n) => {
-              if (n === container || container.contains(n) || n.contains(container)) return;
-              const t = (n.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-              const s2 = n.querySelector('strong');
-              const s2Key = s2 ? (s2.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() : '';
-              if (t.length > 40 && (t.indexOf(nameKey) === 0 || s2Key === nameKey)) n.remove();
-            });
-          };
-          if (showEdits) {
-            container.style.color = EDIT_COLOR;
-            strong.style.color = EDIT_COLOR;
-            setBody(EDIT_COLOR);
-          } else {
-            container.style.color = '';
-            strong.style.color = '';
-            setBody('');
-          }
+        if (strong.closest('.b20i-edit-entry')) return;
+        const container = strong.parentElement;
+        if (!container) return;
+        let overlay = container.parentElement ? container.parentElement.querySelector(':scope > .b20i-edit-entry[data-edit-key="' + origName + '"]') : null;
+        if (!overlay) {
+          const host = container.parentElement || container;
+          overlay = document.createElement('div');
+          overlay.className = 'b20i-edit-entry';
+          overlay.dataset.editKey = origName;
+          overlay.style.cssText = 'color:' + EDIT_COLOR + ';';
+          const s2 = document.createElement('strong');
+          s2.className = 'b20i-custom-name';
+          s2.dataset.b20iEditKey = origName;
+          s2.textContent = (e.name || origName) + '.';
+          s2.style.color = EDIT_COLOR;
+          const p2 = document.createElement('p');
+          p2.textContent = ' ' + (e.body || '');
+          p2.style.color = EDIT_COLOR;
+          overlay.appendChild(s2);
+          overlay.appendChild(p2);
+          host.insertBefore(overlay, container.nextSibling);
+          addEditButton(s2, origName, () => e.body || '', false, null, null, -1);
         }
+        overlay.style.display = showEdits ? '' : 'none';
+        container.style.display = showEdits ? 'none' : '';
       });
     });
+    document.querySelectorAll('.b20i-edit-entry').forEach((ov) => {
+      const key = ov.dataset.editKey;
+      if (!map[key]) { ov.remove(); }
+      else ov.style.display = showEdits ? '' : 'none';
+    });
+    const strongs = Array.from(document.querySelectorAll('strong')).filter((s) => s.dataset.b20iEditKey && !s.closest('.b20i-edit-entry'));
+    strongs.forEach((s) => { const cont = s.parentElement; if (cont && map[s.dataset.b20iEditKey]) cont.style.display = showEdits ? 'none' : ''; });
   });
   applyControlsVisibility();
 }
@@ -1381,6 +1371,7 @@ function applyControlsVisibility() {
   console.log('[B20I] applyControlsVisibility showControls=', showControls, 'showEdits=', showEdits, 'customEntries=', document.querySelectorAll('.b20i-custom-entry').length);
   document.querySelectorAll('.b20i-sec-add').forEach((b) => { b.style.display = showControls ? '' : 'none'; });
   document.querySelectorAll('.b20i-edit-btn').forEach((b) => { b.style.display = (showControls && showEdits) ? '' : 'none'; });
+  document.querySelectorAll('.b20i-edit-entry').forEach((el) => { el.style.display = showEdits ? '' : 'none'; });
   document.querySelectorAll('.b20i-custom-entry').forEach((el) => {
     const sec = el.dataset.section || '';
     const toggleOn = sec === 'BONUS ACTIONS' ? showBonusActions : sec === 'REACTIONS' ? showReactions : sec === 'LEGENDARY ACTIONS' ? showLegendaryActions : true;

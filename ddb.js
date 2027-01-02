@@ -471,16 +471,18 @@ function injectButtons() {
         const damages = parseDamageParts(curDmgText);
         console.log('[B20I] parsed damages', JSON.stringify(damages));
         const curBonus = curAtk ? curAtk[2] : atkBonus;
-        const descForMsg = curAtk ? trailingDesc(curPlain) : curPlain;
+        const curName = (strong.textContent || name).replace(/[.\s]+$/, '').trim();
+        const escName = curName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const descForMsg = (curAtk ? trailingDesc(curPlain) : curPlain).replace(new RegExp('^' + escName + '\\.?\\s*', 'i'), '').trim();
         if (!popupsEnabled) {
           loadOverrides(storeKey(name)).then((saved) => {
-            postAttackToRoll20(name, curBonus, curSave ? curSave.attr : (save ? save[1] : null), curSave ? curSave.dc : (save ? save[2] : null), damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), descForMsg);
+            postAttackToRoll20(curName, curBonus, curSave ? curSave.attr : (save ? save[1] : null), curSave ? curSave.dc : (save ? save[2] : null), damages, (saved && saved.extraMod) || '', (saved && saved.crit) || '20', (saved && saved.adv) || 'normal', !!(saved && saved.whisper), descForMsg);
           });
           return;
         }
         openRollDialog({
-          title: name,
-          name: name,
+          title: curName,
+          name: curName,
           bonus: curBonus,
           saveAttr: curSave ? curSave.attr : (save ? save[1] : null),
           saveDc: curSave ? curSave.dc : (save ? save[2] : null),

@@ -299,6 +299,7 @@ function loadPopupPref() {
       if (r['b20i-show-edits'] !== undefined) showEdits = !!r['b20i-show-edits'];
       if (r['b20i-show-ba'] !== undefined) showBonusActions = !!r['b20i-show-ba'];
       if (r['b20i-show-react'] !== undefined) showReactions = !!r['b20i-show-react'];
+      if (r['b20i-show-la'] !== undefined) showLegendaryActions = !!r['b20i-show-la'];
       });
     }
   } catch (e) {}
@@ -1419,6 +1420,7 @@ function addEditButton(anchor, origName, getBody, isCustom, sectionName, headerE
 
 let showBonusActions = false;
 let showReactions = false;
+let showLegendaryActions = false;
 
 function ensureSection(sectionName) {
   let header = findSectionHeader(sectionName);
@@ -1438,8 +1440,7 @@ function ensureSection(sectionName) {
 }
 
 function applyBAReactVisibility() {
-  ['BONUS ACTIONS', 'REACTIONS'].forEach((sec) => {
-    const on = sec === 'BONUS ACTIONS' ? showBonusActions : showReactions;
+  [['BONUS ACTIONS', showBonusActions], ['REACTIONS', showReactions], ['LEGENDARY ACTIONS', showLegendaryActions]].forEach(([sec, on]) => {
     const created = document.querySelector('.b20i-created-section[data-section="' + sec + '"]');
     if (created) created.style.display = on ? '' : 'none';
     if (on) ensureSection(sec);
@@ -1469,6 +1470,7 @@ function injectBAToggles() {
       };
       mk('b20i-ba-toggle', 'Show Bonus Actions:', () => showBonusActions, (v) => { showBonusActions = v; try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-ba': v }); } catch (err) {} });
       mk('b20i-react-toggle', 'Show Reactions:', () => showReactions, (v) => { showReactions = v; try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-react': v }); } catch (err) {} });
+      mk('b20i-la-toggle', 'Show Legendary Actions:', () => showLegendaryActions, (v) => { showLegendaryActions = v; try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-la': v }); } catch (err) {} });
     }
     applyBAReactVisibility();
   } catch (e) { console.error('[B20I] ba/react toggles failed', e); }

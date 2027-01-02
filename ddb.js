@@ -459,7 +459,7 @@ function injectButtons() {
       rb0.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const curPlain = (strong.parentElement ? strong.parentElement.textContent : '').trim() || plain;
+        const curPlain = ((strong.parentElement ? strong.parentElement.textContent : '') || plain).replace(/✏️|🗑|📋|⚡|➕/g, '').replace(/\s{2,}/g, ' ').trim();
         const curAtk = curPlain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
         const curSave = parseSaveInfo(curPlain);
         const curHit = curPlain.search(/Hit:/i);
@@ -1305,11 +1305,12 @@ function applyEdits() {
         if (container) {
           const setBody = (color) => {
             const p = container.tagName === 'P' && container.contains(strong) ? container : (container.querySelector('p') || container);
-            Array.from(p.childNodes).forEach((n) => {
-              if (n !== strong && !(n.nodeType === 1 && (n.classList.contains('b20i-atk-btn') || n.classList.contains('b20i-desc-wrap') || n.classList.contains('b20i-edit-btn')))) n.remove();
-            });
-            const tn = document.createTextNode(' ' + targetBody);
-            p.appendChild(tn);
+            const keep = [];
+            if (p.contains(strong)) keep.push(strong);
+            p.querySelectorAll('.b20i-atk-btn, .b20i-desc-wrap, .b20i-edit-btn').forEach((b) => keep.push(b));
+            p.innerHTML = '';
+            keep.forEach((k) => p.appendChild(k));
+            p.appendChild(document.createTextNode(' ' + targetBody));
             p.style.color = color;
           };
           if (showEdits) {

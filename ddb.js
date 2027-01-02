@@ -404,7 +404,11 @@ function injectButtons() {
     const anchor = btn || strong;
     if (anchor.parentNode.querySelector(':scope > .b20i-desc-btn, :scope > div > .b20i-desc-btn')) return;
     strong.dataset.b20iDone = '1';
-    addEditButton(anchor, name, () => (p.textContent || '').replace(new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?\\s*'), ''), false, null, null, -1);
+    addEditButton(anchor, name, () => {
+      const cl = p.cloneNode(true);
+      cl.querySelectorAll('.b20i-edit-btn, .b20i-sec-add, .b20i-atk-btn, .b20i-desc-btn, .b20i-desc-wrap, .b20i-spell-cast').forEach((n) => n.remove());
+      return (cl.textContent || '').replace(new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?\\s*'), '').trim();
+    }, false, null, null, -1);
     let plain = p.textContent || '';
     let atk = plain.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
     let saveM = parseSaveInfo(plain);
@@ -1218,6 +1222,7 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
     }
     ov.remove();
     refreshButtonsFor(name);
+    refreshButtonsFor(origName);
     setTimeout(() => injectButtons(), 50);
   });
   ov.querySelector('#b20i-ed-send').addEventListener('click', async () => {
@@ -1235,6 +1240,7 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
     }
     ov.remove();
     refreshButtonsFor(name);
+    refreshButtonsFor(origName);
     setTimeout(() => injectButtons(), 50);
     const atk = body.match(/([\w\s]+?)Attack(?:\s+Roll)?:\s*(?:to hit,?\s*)?\*?\s*([+-]?\d+)/i);
     const sv = parseSaveInfo(body);

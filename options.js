@@ -75,3 +75,18 @@ document.getElementById('importFile').addEventListener('change', async (ev) => {
   }
   ev.target.value = '';
 });
+
+document.getElementById('copyEdits').addEventListener('click', async () => {
+  status.textContent = 'Copying…';
+  const data = {};
+  Object.assign(data, await collectAll(browser.storage.sync));
+  Object.assign(data, await collectAll(browser.storage.local));
+  const payload = JSON.stringify({ app: 'b2r20mr', version: 1, exportedAt: new Date().toISOString(), data }, null, 2);
+  try {
+    await navigator.clipboard.writeText(payload);
+    status.textContent = 'Copied ' + Object.keys(data).length + ' entries to clipboard.';
+  } catch (e) {
+    status.textContent = 'Clipboard failed: ' + e.message;
+  }
+  setTimeout(() => { status.textContent = ''; }, 3000);
+});

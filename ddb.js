@@ -1469,7 +1469,7 @@ function ensureSection(sectionName) {
 }
 
 function hasNativeSection(sec) {
-  return !!Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]')).find((el) => !el.closest('.b20i-created-section') && (el.textContent || '').trim().toUpperCase() === sec);
+  return !!Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]')).find((el) => !el.closest('.b20i-created-section') && (el.textContent || '').trim().toUpperCase().indexOf(sec) === 0);
 }
 
 function applyBAReactVisibility() {

@@ -1492,6 +1492,10 @@ function ensureSection(sectionName) {
   h.textContent = sectionName;
   h.style.cssText = 'text-transform:uppercase;border-bottom:1px solid #ccc;margin:12px 0 6px 0;';
   div.appendChild(h);
+  if (sectionName === 'LEGENDARY ACTIONS') {
+    const after = ['REACTIONS', 'BONUS ACTIONS'].map((s) => sectionBlockAnywhere(s)).filter(Boolean).pop();
+    if (after && after.parentElement === host) { host.insertBefore(div, after.nextSibling); return h; }
+  }
   const laHeader = findSectionHeader('LEGENDARY ACTIONS', true);
   const laSection = laHeader ? (laHeader.closest('.b20i-created-section') || laHeader.parentElement) : null;
   if (laSection && laSection.parentElement === host) host.insertBefore(div, laSection);
@@ -1499,8 +1503,20 @@ function ensureSection(sectionName) {
   return h;
 }
 
+function nativeSectionHeader(sec) {
+  return Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]')).find((el) => !el.closest('.b20i-created-section') && (el.textContent || '').trim().toUpperCase().indexOf(sec) === 0);
+}
 function hasNativeSection(sec) {
-  return !!Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]')).find((el) => !el.closest('.b20i-created-section') && (el.textContent || '').trim().toUpperCase().indexOf(sec) === 0);
+  return !!nativeSectionHeader(sec);
+}
+function sectionBlockAnywhere(sec) {
+  const created = document.querySelector('.b20i-created-section[data-section="' + sec + '"]');
+  if (created) return created;
+  const h = nativeSectionHeader(sec);
+  if (!h) return null;
+  let el = h;
+  while (el.parentElement && el.parentElement !== document.body) el = el.parentElement;
+  return el;
 }
 
 function applyBAReactVisibility() {

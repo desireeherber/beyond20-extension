@@ -1060,15 +1060,41 @@ function openCustomEntryDialog(sectionName, headerEl) {
   ov.id = 'b20i-custom-dialog';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;display:flex;align-items:center;justify-content:center;';
   const box = document.createElement('div');
-  box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:360px;max-width:520px;font:14px sans-serif;border:2px solid #2e7d32;';
+  box.style.cssText = 'background:#1e1e1e;color:#eee;padding:16px;border-radius:8px;min-width:360px;max-width:520px;font:14px sans-serif;border:2px solid #1b5e20;';
   box.innerHTML = '<div style="font-weight:bold;margin-bottom:10px;">Add entry to ' + sectionName + '</div>' +
     '<div style="margin-bottom:8px;"><b>Name:</b> <input id="b20i-ce-name" style="width:100%;background:#000;color:#eee;border:1px solid #666;padding:3px;" placeholder="e.g. Tail Swipe."></div>' +
     '<div style="margin-bottom:8px;"><b>Description:</b><textarea id="b20i-ce-body" rows="6" style="width:100%;background:#000;color:#eee;border:1px solid #666;padding:3px;" placeholder="Attack roll, DC save, damage dice are detected automatically."></textarea></div>' +
-    '<div style="text-align:right;"><button id="b20i-ce-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-ce-save" style="background:#2e7d32;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Save</button></div>';
+    '<div id="b20i-ce-existing" style="margin-bottom:10px;"></div>' + '<div style="text-align:right;"><button id="b20i-ce-cancel" style="margin-right:8px;">Cancel</button><button id="b20i-ce-save" style="background:#1b5e20;color:#fff;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;">Save</button></div>';
   ov.appendChild(box);
   document.body.appendChild(ov);
   ov.querySelector('#b20i-ce-cancel').addEventListener('click', () => ov.remove());
   ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+  getCustomEntries(sectionName).then((list) => {
+    const ex = ov.querySelector('#b20i-ce-existing');
+    if (!list.length) return;
+    ex.innerHTML = '<div style="font-weight:bold;margin-bottom:4px;">Existing entries:</div>';
+    list.forEach((e, i) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;color:#3d9e4f;';
+      const lbl = document.createElement('span');
+      lbl.textContent = e.name;
+      const del = document.createElement('button');
+      del.textContent = 'Delete';
+      del.style.cssText = 'cursor:pointer;background:#7a1f1f;color:#fff;border:none;border-radius:4px;padding:2px 8px;font-size:11px;';
+      del.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const cur = await getCustomEntries(sectionName);
+        await setCustomEntries(sectionName, cur.filter((_, j) => j !== i));
+        renderCustomEntries(sectionName, headerEl);
+        ov.remove();
+        openCustomEntryDialog(sectionName, headerEl);
+      });
+      row.appendChild(lbl);
+      row.appendChild(del);
+      ex.appendChild(row);
+    });
+  });
   ov.querySelector('#b20i-ce-save').addEventListener('click', async () => {
     const name = (ov.querySelector('#b20i-ce-name').value || '').trim();
     const body = (ov.querySelector('#b20i-ce-body').value || '').trim();
@@ -1093,28 +1119,16 @@ function renderCustomEntries(sectionName, headerEl) {
       div.className = 'b20i-custom-entry';
       div.dataset.section = sectionName;
       div.dataset.idx = String(idx);
-      div.style.cssText = 'color:#7dd87d;';
+      div.style.cssText = 'color:#3d9e4f;';
       const strong = document.createElement('strong');
       strong.className = 'b20i-custom-name';
       strong.textContent = entry.name.endsWith('.') ? entry.name : entry.name + '.';
-      strong.style.color = '#7dd87d';
+      strong.style.color = '#3d9e4f';
       const p = document.createElement('p');
       p.textContent = ' ' + entry.body;
-      p.style.color = '#7dd87d';
-      const del = document.createElement('button');
-      del.textContent = '🗑';
-      del.title = 'Delete this entry';
-      del.style.cssText = 'cursor:pointer;background:none;border:none;color:#c0392b;font-size:11px;margin-left:6px;padding:0;vertical-align:middle;';
-      del.addEventListener('click', async (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        const cur = await getCustomEntries(sectionName);
-        await setCustomEntries(sectionName, cur.filter((_, i) => i !== idx));
-        renderCustomEntries(sectionName, headerEl);
-      });
+      p.style.color = '#3d9e4f';
       div.appendChild(strong);
       div.appendChild(p);
-      div.appendChild(del);
       section.appendChild(div);
     });
     injectButtons();

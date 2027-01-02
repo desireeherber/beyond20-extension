@@ -1086,8 +1086,9 @@ async function setCustomEntries(section, list) {
 }
 
 function findSectionHeader(sectionName, allowMarked) {
-  const cands = Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]'));
-  return cands.find((el) => (el.textContent || '').trim().toUpperCase() === sectionName && (allowMarked || !el.querySelector('.b20i-sec-add')));
+  const want = sectionName.toUpperCase();
+  const cands = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6,div,span,p,section,[class*="heading"],[class*="section"],[class*="title"]'));
+  return cands.find((el) => headerTextOf(el) === want && (allowMarked || !el.querySelector('.b20i-sec-add')));
 }
 
 function openCustomEntryDialog(sectionName, headerEl) {
@@ -1503,8 +1504,14 @@ function ensureSection(sectionName) {
   return h;
 }
 
+function headerTextOf(el) {
+  const cl = el.cloneNode(true);
+  cl.querySelectorAll('.b20i-sec-add, .b20i-edit-btn, button').forEach((b) => b.remove());
+  return (cl.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
+}
 function nativeSectionHeader(sec) {
-  return Array.from(document.querySelectorAll('h1,h2,h3,h4,[class*="heading"],[class*="section"],[class*="title"]')).find((el) => !el.closest('.b20i-created-section') && (el.textContent || '').trim().toUpperCase().indexOf(sec) === 0);
+  const cands = document.querySelectorAll('h1,h2,h3,h4,h5,h6,div,span,p,section,[class*="heading"],[class*="section"],[class*="title"]');
+  return Array.from(cands).find((el) => !el.closest('.b20i-created-section') && el.children.length <= 2 && headerTextOf(el) === sec);
 }
 function hasNativeSection(sec) {
   return !!nativeSectionHeader(sec);

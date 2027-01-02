@@ -393,7 +393,7 @@ function injectButtons() {
       if (fallback) name = fallback;
     }
     const clone = p.cloneNode(true);
-    clone.querySelectorAll(ROLL_BTN_SEL + ', .b20i-desc-wrap, .b20i-desc-btn, .b20i-atk-btn').forEach((n) => n.remove());
+    clone.querySelectorAll(ROLL_BTN_SEL + ', .b20i-desc-wrap, .b20i-desc-btn, .b20i-atk-btn, .b20i-edit-btn, .b20i-sec-add, .b20i-spell-cast').forEach((n) => n.remove());
     const desc = clone.innerHTML.trim();
     if (!name || !desc || name.length > 80) return;
     if (!/[A-Za-z]/.test(name)) return;

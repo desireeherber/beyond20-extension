@@ -90,6 +90,14 @@ function openRollDialog(opts) {
     if (saved.adv) opts.adv = saved.adv;
     if (saved.whisper) opts.whisper = saved.whisper;
     }
+    if (opts.desc) {
+      const dt = String(opts.desc);
+      opts.damages = (opts.damages || []).filter((d) => {
+        if (d.roll && dt.includes(d.roll)) return true;
+        if (d.type && new RegExp(d.type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(dt)) return true;
+        return false;
+      });
+    }
     renderDialog(opts, key);
   });
 }

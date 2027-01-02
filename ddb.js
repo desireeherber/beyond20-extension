@@ -1267,7 +1267,8 @@ function applyEdits() {
       const e = map[origName];
       const targetName = (showEdits ? e.name : e.origName) || origName;
       const targetBody = showEdits ? e.body : (e.origBody || '');
-      const strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && [origName, e.name].some((n) => (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === n.toLowerCase()));
+      let strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && s.dataset.b20iEditKey === origName);
+      if (!strongs.length) strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && [origName, e.name].some((n) => (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === n.toLowerCase()));
       console.log('[B20I] applyEdit', origName, '->', targetName, 'matched', strongs.length);
       strongs.forEach((strong) => {
         strong.textContent = targetName.endsWith('.') ? targetName : targetName + '.';
@@ -1352,6 +1353,8 @@ function injectMoreToggles() {
 
 function addEditButton(anchor, origName, getBody, isCustom, sectionName, headerEl, idx) {
   if (!anchor || !anchor.parentNode) return;
+  const strongEl = anchor.tagName === 'STRONG' ? anchor : anchor.querySelector('strong');
+  if (strongEl) strongEl.dataset.b20iEditKey = origName;
   if (anchor.parentNode.querySelector(':scope > .b20i-edit-btn, :scope > div > .b20i-edit-btn')) return;
   const ed = document.createElement('button');
   ed.className = 'b20i-edit-btn';

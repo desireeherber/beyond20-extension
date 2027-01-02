@@ -282,6 +282,8 @@ function loadPopupPref() {
       browser.storage.session.get('b20i-popups').then((r) => {
         if (r['b20i-popups'] !== undefined) popupsEnabled = !!r['b20i-popups'];
       if (r['b20i-extra-hidden'] !== undefined) extraSpellsHidden = !!r['b20i-extra-hidden'];
+      if (r['b20i-show-controls'] !== undefined) showControls = !!r['b20i-show-controls'];
+      if (r['b20i-show-edits'] !== undefined) showEdits = !!r['b20i-show-edits'];
       });
     }
   } catch (e) {}
@@ -933,6 +935,8 @@ function openSpellPicker() {
 }
 
 let extraSpellsHidden = false;
+let showControls = true;
+let showEdits = true;
 
 function injectCreatureSpellMenu() {
   try {
@@ -1164,7 +1168,19 @@ async function getEdits() {
 async function saveEdit(origName, name, body) {
   const key = 'b20i-edits|' + currentMonster();
   const map = await getEdits();
-  map[origName] = { name: name, body: body };
+  if (!map[origName]) {
+    const strong = Array.from(document.querySelectorAll('strong')).find((s) => !s.classList.contains('b20i-custom-name') && (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === origName.toLowerCase());
+    let origBody = '';
+    if (strong) {
+      const c = strong.parentElement;
+      const p = c && (c.tagName === 'P' ? c : c.querySelector('p'));
+      origBody = p ? p.textContent.replace(new RegExp('^' + origName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.?\\s*'), '') : '';
+    }
+    map[origName] = { name: name, body: body, origName: origName, origBody: origBody };
+  } else {
+    map[origName].name = name;
+    map[origName].body = body;
+  }
   window.__b20iEdits = window.__b20iEdits || {};
   window.__b20iEdits[currentMonster()] = map;
   try { await browser.storage.sync.set({ [key]: map }); } catch (e) {}
@@ -1210,19 +1226,81 @@ function applyEdits() {
   getEdits().then((map) => {
     Object.keys(map).forEach((origName) => {
       const e = map[origName];
-      const strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === origName.toLowerCase());
+      const targetName = showEdits ? e.name : (e.origName || origName);
+      const targetBody = showEdits ? e.body : (e.origBody || '');
+      const strongs = Array.from(document.querySelectorAll('strong')).filter((s) => !s.classList.contains('b20i-custom-name') && [origName, e.name].some((n) => (s.textContent || '').replace(/[.\s]+$/, '').trim().toLowerCase() === n.toLowerCase()));
       strongs.forEach((strong) => {
-        strong.textContent = e.name.endsWith('.') ? e.name : e.name + '.';
+        strong.textContent = targetName.endsWith('.') ? targetName : targetName + '.';
         const container = strong.parentElement;
         if (container) {
-          container.style.color = EDIT_COLOR;
-          const p = container.tagName === 'P' ? container : container.querySelector('p');
-          if (p) { p.textContent = ' ' + e.body; p.style.color = EDIT_COLOR; }
-          strong.style.color = EDIT_COLOR;
+          if (showEdits) {
+            container.style.color = EDIT_COLOR;
+            const p = container.tagName === 'P' ? container : container.querySelector('p');
+            if (p) { p.textContent = ' ' + targetBody; p.style.color = EDIT_COLOR; }
+            strong.style.color = EDIT_COLOR;
+          } else {
+            container.style.color = '';
+            const p = container.tagName === 'P' ? container : container.querySelector('p');
+            if (p) { p.textContent = ' ' + targetBody; p.style.color = ''; }
+            strong.style.color = '';
+          }
         }
       });
     });
   });
+  applyControlsVisibility();
+}
+
+function applyControlsVisibility() {
+  const disp = showControls ? '' : 'none';
+  document.querySelectorAll('.b20i-sec-add, .b20i-edit-btn').forEach((b) => { b.style.display = disp; });
+  document.querySelectorAll('.b20i-custom-entry').forEach((el) => { el.style.display = (showControls && showEdits) ? '' : 'none'; });
+  const ed = document.getElementById('b20i-edits-toggle');
+  if (ed) ed.style.display = showControls ? 'inline-flex' : 'none';
+}
+
+function injectMoreToggles() {
+  try {
+    const anchor = document.getElementById('b20i-popup-toggle');
+    if (!anchor) return;
+    if (!document.getElementById('b20i-controls-toggle')) {
+      const mk = (id, label, get, set) => {
+        const wrap = document.createElement('span');
+        wrap.id = id;
+        wrap.title = label;
+        wrap.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-left:14px;';
+        wrap.innerHTML = label + ' <label style="position:relative;display:inline-block;width:34px;height:18px;"><input type="checkbox" style="opacity:0;width:0;height:0;"><span class="b20i-knob" style="position:absolute;inset:0;background:#2b6cb0;border-radius:18px;box-shadow:16px 0 0 0 #fff inset;transition:.2s;"></span></label>';
+        anchor.appendChild(wrap);
+        const cb = wrap.querySelector('input');
+        const knob = wrap.querySelector('.b20i-knob');
+        const paint = () => {
+          cb.checked = get();
+          knob.style.background = get() ? '#2b6cb0' : '#999';
+          knob.style.boxShadow = get() ? '16px 0 0 0 #fff inset' : '0 0 0 0 #fff inset';
+        };
+        paint();
+        wrap.querySelector('label').addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          set(!get());
+          paint();
+          applyControlsVisibility();
+          applyEdits();
+        });
+      };
+      mk('b20i-controls-toggle', 'Show controls:', () => showControls, (v) => {
+        showControls = v;
+        try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-controls': v }); } catch (err) {}
+      });
+      mk('b20i-edits-toggle', 'Show edits:', () => showEdits, (v) => {
+        showEdits = v;
+        try { if (browser.storage.session) browser.storage.session.set({ 'b20i-show-edits': v }); } catch (err) {}
+      });
+      applyControlsVisibility();
+    } else {
+      applyControlsVisibility();
+    }
+  } catch (e) { console.error('[B20I] more toggles failed', e); }
 }
 
 function addEditButton(anchor, origName, getBody, isCustom, sectionName, headerEl, idx) {
@@ -1331,7 +1409,7 @@ document.addEventListener('mouseover', () => {
 
 const btnObserver = new MutationObserver(() => { injectButtons(); injectToggle(); injectSpellButtons(); });
 btnObserver.observe(document.documentElement, { childList: true, subtree: true });
-setInterval(() => { injectButtons(); injectToggle(); injectExtraToggle(); injectSpellButtons(); injectSpellPageButton(); injectCreatureSpellMenu(); injectSectionAddButtons(); applyEdits(); }, 1000);
+setInterval(() => { injectButtons(); injectToggle(); injectExtraToggle(); injectSpellButtons(); injectSpellPageButton(); injectCreatureSpellMenu(); injectSectionAddButtons(); applyEdits(); injectMoreToggles(); }, 1000);
 
 console.log('[B20I] ddb listener loaded on ' + location.href);
 

@@ -1504,10 +1504,12 @@ function hasNativeSection(sec) {
 }
 
 function applyBAReactVisibility() {
-  const laNative = hasNativeSection('LEGENDARY ACTIONS');
-  const laToggle = document.getElementById('b20i-la-toggle');
-  if (laToggle) laToggle.style.display = laNative ? 'none' : 'inline-flex';
-  [['BONUS ACTIONS', showBonusActions], ['REACTIONS', showReactions], ['LEGENDARY ACTIONS', showLegendaryActions && !laNative]].forEach(([sec, on]) => {
+  const nativeMap = { 'BONUS ACTIONS': hasNativeSection('BONUS ACTIONS'), 'REACTIONS': hasNativeSection('REACTIONS'), 'LEGENDARY ACTIONS': hasNativeSection('LEGENDARY ACTIONS') };
+  [['b20i-ba-toggle', 'BONUS ACTIONS'], ['b20i-react-toggle', 'REACTIONS'], ['b20i-la-toggle', 'LEGENDARY ACTIONS']].forEach(([id, sec]) => {
+    const t = document.getElementById(id);
+    if (t) t.style.display = nativeMap[sec] ? 'none' : 'inline-flex';
+  });
+  [['BONUS ACTIONS', showBonusActions && !nativeMap['BONUS ACTIONS']], ['REACTIONS', showReactions && !nativeMap['REACTIONS']], ['LEGENDARY ACTIONS', showLegendaryActions && !nativeMap['LEGENDARY ACTIONS']]].forEach(([sec, on]) => {
     const created = document.querySelector('.b20i-created-section[data-section="' + sec + '"]');
     if (created) created.style.display = on ? '' : 'none';
     document.querySelectorAll('.b20i-custom-entry[data-section="' + sec + '"]').forEach((el) => { el.style.display = on ? '' : 'none'; });

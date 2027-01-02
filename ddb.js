@@ -1228,14 +1228,15 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
     const name = (ov.querySelector('#b20i-ed-name').value || '').trim();
     const body = (ov.querySelector('#b20i-ed-body').value || '').trim();
     if (!name || !body) { alert('Name and description required.'); return; }
+    const cleanBody = String(body).replace(/✏️|🗑|📋|⚡|➕/g, '').replace(/\s{2,}/g, ' ').trim();
     if (isCustom) {
       const list = await getCustomEntries(sectionName);
-      list[idx] = { name: name, body: body };
+      list[idx] = { name: name, body: cleanBody };
       await setCustomEntries(sectionName, list);
       renderCustomEntries(sectionName, headerEl);
     } else {
-      await saveEdit(origName, name, body);
-      await saveEdit(origName, name, body);
+      await saveEdit(origName, name, cleanBody);
+      await saveEdit(origName, name, cleanBody);
       applyEdits();
       applyEdits();
     }
@@ -1248,14 +1249,15 @@ function openEditDialog(origName, curName, curBody, isCustom, sectionName, heade
     const name = (ov.querySelector('#b20i-ed-name').value || '').trim();
     const body = (ov.querySelector('#b20i-ed-body').value || '').trim();
     if (!name || !body) { alert('Name and description required.'); return; }
+    const cleanBody = String(body).replace(/✏️|🗑|📋|⚡|➕/g, '').replace(/\s{2,}/g, ' ').trim();
     if (isCustom) {
       const list = await getCustomEntries(sectionName);
-      list[idx] = { name: name, body: body };
+      list[idx] = { name: name, body: cleanBody };
       await setCustomEntries(sectionName, list);
       renderCustomEntries(sectionName, headerEl);
     } else {
-      await saveEdit(origName, name, body);
-      await saveEdit(origName, name, body);
+      await saveEdit(origName, name, cleanBody);
+      await saveEdit(origName, name, cleanBody);
       applyEdits();
       applyEdits();
     }

@@ -1344,7 +1344,7 @@ function applyEdits() {
         if (strong.closest('.b20i-edit-entry')) return;
         const container = strong.parentElement;
         if (!container) return;
-        let overlay = container.parentElement ? container.parentElement.querySelector(':scope > .b20i-edit-entry[data-edit-key="' + origName + '"]') : null;
+        let overlay = document.querySelector('.b20i-edit-entry[data-edit-key="' + origName + '"]');
         if (!overlay) {
           const host = container.parentElement || container;
           overlay = document.createElement('div');

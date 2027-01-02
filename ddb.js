@@ -1274,21 +1274,23 @@ function applyEdits() {
         strong.textContent = targetName.endsWith('.') ? targetName : targetName + '.';
         const container = strong.parentElement;
         if (container) {
+          const setBody = (color) => {
+            const p = container.tagName === 'P' && container.contains(strong) ? container : (container.querySelector('p') || container);
+            Array.from(p.childNodes).forEach((n) => {
+              if (n !== strong && !(n.nodeType === 1 && (n.classList.contains('b20i-atk-btn') || n.classList.contains('b20i-desc-wrap') || n.classList.contains('b20i-edit-btn')))) n.remove();
+            });
+            const tn = document.createTextNode(' ' + targetBody);
+            p.appendChild(tn);
+            p.style.color = color;
+          };
           if (showEdits) {
             container.style.color = EDIT_COLOR;
-            const p = container.tagName === 'P' ? container : container.querySelector('p');
-            if (p) { p.textContent = ' ' + targetBody; p.style.color = EDIT_COLOR; }
             strong.style.color = EDIT_COLOR;
+            setBody(EDIT_COLOR);
           } else {
             container.style.color = '';
             strong.style.color = '';
-            let p = container.tagName === 'P' ? container : container.querySelector('p');
-            if (p) { p.textContent = ' ' + targetBody; p.style.color = ''; }
-            else if (targetBody) {
-              const t = document.createElement('p');
-              t.textContent = ' ' + targetBody;
-              container.appendChild(t);
-            }
+            setBody('');
           }
         }
       });
